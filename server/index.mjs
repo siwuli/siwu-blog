@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * SIWU 相册后端
+ * SIWU API —— 账号 / 书签导航 / 相册
  *
- * 上传原图 → 落盘 + 生成三档 webp；列表 / 按尺寸取图 / 删除。
- * 零框架、零新依赖（复用项目里的 sharp），一个 JSON 索引 + 两个目录。
+ * 零框架、零新依赖：几个 JSON 文件 + 两个目录。
+ * 账号：一个管理员（首次启动用 ADMIN_PASSWORD 建）+ 任何人可注册的普通用户；
+ *       scrypt 存密码，登录态是 HMAC 签名 cookie，权限按 role 分。
+ * 书签：/booknav 的运行时数据源，只有管理员能整份读写。
+ * 相册：上传原图 → 落盘 + 三档 webp；列表 / 按尺寸取图 / 删除。
  *
  * 环境变量：
- *   ADMIN_PASSWORD  必填，登录口令（没有它就拒绝启动，避免裸奔）
- *   PORT            默认 8787
- *   DATA_DIR        默认 ./server/data（index / orig / img 都在里面）
- *   SESSION_SECRET  默认取 ADMIN_PASSWORD，重启后登录态是否保留看它
- *   MAX_UPLOAD_MB   默认 25
- *   DEV_PROXY       本地开发指向 Astro，凑出同源
+ *   ADMIN_USER     首次启动时创建的管理员账号，默认 admin
+ *   ADMIN_PASSWORD 首次启动时用它建管理员；建完之后改它不会改密码（去后台改）
+ *   PORT           默认 8787
+ *   DATA_DIR       默认 ./server/data（users / bookmarks / index / orig / img）
+ *   MAX_UPLOAD_MB  默认 25
+ *   DEV_PROXY      本地开发指向 Astro，凑出同源
  *
- * shortcut: 索引是单文件 JSON + 进程内串行写，几万张以内够用；再多换 SQLite。
+ * shortcut: 索引是单文件 JSON + 进程内串行写，几万条以内够用；再多换 SQLite。
  */
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
@@ -24,82 +27,173 @@ import sharp from "sharp";
 
 const PORT = Number(process.env.PORT || 8787);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || "./server/data");
+const ADMIN_USER = String(process.env.ADMIN_USER || "admin").trim() || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const SESSION_SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD;
 const MAX_UPLOAD = Number(process.env.MAX_UPLOAD_MB || 25) * 1024 * 1024;
 const MAX_JSON = 8 * 1024;
-// 挂在 /api/album 下：/api 下还有 Firefly 自己的 allPostMeta.json、dynamic.json
-const PREFIX = "/api/album";
-// 本地开发用：把非相册接口的请求转给 Astro，这样开发也是同源（线上是 Caddy 干这件事）
-// 只转普通请求，HMR 的 WebSocket 不转，改样式还是走 4331
+const MAX_AVATAR = 4 * 1024 * 1024;
+const MAX_LINKS = 256 * 1024;
+// 挂在 /api/siwu 下：/api 下还有 Firefly 自己的 allPostMeta.json、dynamic.json
+const PREFIX = "/api/siwu";
+// 本地开发用：把非本服务的请求转给 Astro，这样开发也是同源
 const DEV_PROXY = process.env.DEV_PROXY || "";
-
-if (!ADMIN_PASSWORD) {
-	console.error("[siwu-api] 缺少 ADMIN_PASSWORD，拒绝启动");
-	process.exit(1);
-}
 
 const ORIG_DIR = path.join(DATA_DIR, "orig");
 const IMG_DIR = path.join(DATA_DIR, "img");
 const DB_FILE = path.join(DATA_DIR, "index.json");
+const LINKS_FILE = path.join(DATA_DIR, "bookmarks.json");
+const THEME_FILE = path.join(DATA_DIR, "theme.json");
+const WALL_FILE = path.join(DATA_DIR, "wall.json");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
+const AVATAR_DIR = path.join(DATA_DIR, "avatar");
+const LEGACY_AUTH = path.join(DATA_DIR, "auth.json");
 
 // 派生尺寸：列表用小图，点开中图，看大图
 const SIZES = { thumb: 640, small: 1280, large: 2048 };
 const FORMATS = { jpeg: "jpg", png: "png", webp: "webp", avif: "avif", gif: "gif", tiff: "tiff", heif: "heif" };
 const COOKIE = "siwu_admin";
 const SESSION_TTL = 7 * 24 * 3600 * 1000;
+const USER_RE = /^[a-zA-Z0-9_-]{3,24}$/;
 
 let index = { version: 1, images: [] };
+let links = { rev: 0, groups: [] };
+// 主页日夜背景：两批相册图 id，前台按当前主题随机抽一张
+let theme = { day: [], night: [] };
+// 主页照片墙：便签文字 + 一排相纸（图 id + 相纸上的说明），顺序即张贴顺序
+let wall = { note: "随手贴的，别嫌乱。", sign: "十五", items: [] };
+let store = { secret: "", users: [] };
 let writeChain = Promise.resolve();
 
-/* ---------- 索引 ---------- */
+/* ---------- 落盘 ---------- */
 
-async function loadIndex() {
-	try {
-		const raw = JSON.parse(await readFile(DB_FILE, "utf8"));
-		if (Array.isArray(raw.images)) index = raw;
-	} catch (e) {
-		if (e.code !== "ENOENT") console.warn("[siwu-api] 索引读不了，从空开始:", e.message);
-	}
-}
-
-function saveIndex() {
-	const snapshot = JSON.stringify(index);
+function atomicWrite(file, text) {
 	writeChain = writeChain
 		.then(async () => {
-			const tmp = `${DB_FILE}.tmp`;
-			await writeFile(tmp, snapshot);
-			await rename(tmp, DB_FILE);
+			const tmp = `${file}.tmp`;
+			await writeFile(tmp, text);
+			await rename(tmp, file);
 		})
-		.catch((e) => console.error("[siwu-api] 索引写入失败:", e.message));
+		.catch((e) => console.error("[siwu-api] 写 %s 失败:", file, e.message));
 	return writeChain;
 }
 
-/* ---------- 会话 ---------- */
+async function readJson(file, fallback) {
+	try {
+		const raw = JSON.parse(await readFile(file, "utf8"));
+		return raw && typeof raw === "object" ? raw : fallback;
+	} catch (e) {
+		if (e.code !== "ENOENT") console.warn("[siwu-api] %s 读不了，从空开始:", file, e.message);
+		return fallback;
+	}
+}
 
-const sign = (exp) => createHmac("sha256", SESSION_SECRET).update(String(exp)).digest("base64url");
+const saveIndex = () => atomicWrite(DB_FILE, JSON.stringify(index));
+const saveLinks = () => atomicWrite(LINKS_FILE, JSON.stringify(links));
+const saveTheme = () => atomicWrite(THEME_FILE, JSON.stringify(theme));
+const saveWall = () => atomicWrite(WALL_FILE, JSON.stringify(wall));
+const saveUsers = () => atomicWrite(USERS_FILE, JSON.stringify(store));
 
-function issueToken() {
+/* ---------- 账号 ---------- */
+
+const hashPassword = (pw, salt) => scryptSync(String(pw), salt, 64).toString("hex");
+
+const cleanUser = (v) => {
+	const s = String(v ?? "").trim();
+	return USER_RE.test(s) ? s : "";
+};
+
+function newUser(user, password, role) {
+	const salt = randomBytes(16).toString("hex");
+	return {
+		id: randomUUID(),
+		user,
+		nick: user,
+		avatar: "",
+		role,
+		salt,
+		hash: hashPassword(password, salt),
+		epoch: 1,
+		createdAt: new Date().toISOString(),
+	};
+}
+
+// 老账号没有昵称/头像这两个字段：昵称先跟着账号走，头像空着用站点的默认图
+const withProfile = (u) => {
+	if (!u.nick) u.nick = u.user;
+	if (!u.avatar) u.avatar = "";
+	return u;
+};
+
+async function loadUsers() {
+	const raw = await readJson(USERS_FILE, null);
+	if (raw && Array.isArray(raw.users) && raw.secret) {
+		store = raw;
+		store.users = store.users.map(withProfile);
+		return;
+	}
+	// 老版本只有一个 auth.json：把那个账号迁成管理员，别把口令丢了
+	const legacy = await readJson(LEGACY_AUTH, null);
+	if (legacy?.hash && legacy?.salt && legacy?.secret) {
+		store = {
+			secret: legacy.secret,
+			users: [
+				{
+					id: randomUUID(),
+					user: cleanUser(legacy.user) || ADMIN_USER,
+					nick: cleanUser(legacy.user) || ADMIN_USER,
+					avatar: "",
+					role: "admin",
+					salt: legacy.salt,
+					hash: legacy.hash,
+					epoch: 1,
+					createdAt: new Date().toISOString(),
+				},
+			],
+		};
+		await saveUsers();
+		await rename(LEGACY_AUTH, `${LEGACY_AUTH}.migrated`).catch(() => {});
+		console.log("[siwu-api] 已把 auth.json 迁成 users.json（管理员 %s）", store.users[0].user);
+		return;
+	}
+	if (!ADMIN_PASSWORD) {
+		console.error("[siwu-api] 没有账号文件，也没有 ADMIN_PASSWORD，拒绝启动");
+		process.exit(1);
+	}
+	store = { secret: randomBytes(32).toString("hex"), users: [newUser(cleanUser(ADMIN_USER) || "admin", ADMIN_PASSWORD, "admin")] };
+	await saveUsers();
+	console.log("[siwu-api] 已创建管理员账号 %s", store.users[0].user);
+}
+
+const signToken = (user, exp) =>
+	createHmac("sha256", store.secret).update(`${user.id}.${user.epoch}.${exp}`).digest("base64url");
+
+function issueToken(user) {
 	const exp = Date.now() + SESSION_TTL;
-	return { value: `${exp}.${sign(exp)}`, maxAge: Math.floor(SESSION_TTL / 1000) };
+	return { value: `${user.id}.${user.epoch}.${exp}.${signToken(user, exp)}`, maxAge: Math.floor(SESSION_TTL / 1000) };
 }
 
-function tokenValid(token) {
-	if (!token) return false;
-	const dot = token.indexOf(".");
-	if (dot < 1) return false;
-	const exp = Number(token.slice(0, dot));
-	if (!Number.isFinite(exp) || exp < Date.now()) return false;
-	const given = Buffer.from(token.slice(dot + 1));
-	const want = Buffer.from(sign(exp));
-	return given.length === want.length && timingSafeEqual(given, want);
+// uid.epoch.exp.sig —— epoch 一变（改密码/踢下线）旧 cookie 就作废，但不影响别人
+function currentUser(req) {
+	const token = cookies(req)[COOKIE];
+	if (!token) return null;
+	const parts = token.split(".");
+	if (parts.length !== 4) return null;
+	const [uid, epoch, exp, sig] = parts;
+	const when = Number(exp);
+	if (!Number.isFinite(when) || when < Date.now()) return null;
+	const user = store.users.find((u) => u.id === uid);
+	if (!user || String(user.epoch) !== epoch) return null;
+	const want = Buffer.from(signToken(user, exp));
+	const given = Buffer.from(sig);
+	return given.length === want.length && timingSafeEqual(given, want) ? user : null;
 }
 
-function passwordOk(input) {
-	// 先各自 sha256 成定长再比，长度差不泄露
-	const a = createHash("sha256").update(String(input)).digest();
-	const b = createHash("sha256").update(ADMIN_PASSWORD).digest();
-	return timingSafeEqual(a, b);
+function passwordOk(user, input) {
+	if (!user) return false;
+	// 各自算成定长再比，长度差不泄露
+	const a = Buffer.from(hashPassword(input, user.salt), "hex");
+	const b = Buffer.from(user.hash, "hex");
+	return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function cookies(req) {
@@ -111,21 +205,26 @@ function cookies(req) {
 	return out;
 }
 
-const isAuthed = (req) => tokenValid(cookies(req)[COOKIE]);
-
-/* ---------- 限流（只挡登录爆破） ---------- */
+/* ---------- 限流 ---------- */
 
 const hits = new Map();
-function rateLimited(ip) {
+function limited(bucket, key, max, windowMs) {
+	const id = `${bucket}:${key}`;
 	const now = Date.now();
-	const rec = hits.get(ip);
+	const rec = hits.get(id);
 	if (!rec || now > rec.resetAt) {
-		hits.set(ip, { n: 1, resetAt: now + 10 * 60 * 1000 });
+		hits.set(id, { n: 1, resetAt: now + windowMs });
 		return false;
 	}
 	rec.n += 1;
-	return rec.n > 8;
+	return rec.n > max;
 }
+const clientIp = (req) =>
+	String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+setInterval(() => {
+	const now = Date.now();
+	for (const [id, rec] of hits) if (now > rec.resetAt) hits.delete(id);
+}, 60_000).unref();
 
 /* ---------- HTTP 小工具 ---------- */
 
@@ -140,6 +239,8 @@ function sendJson(res, status, body, headers = {}) {
 	});
 	res.end(buf);
 }
+
+const bad = (message, status = 400) => Object.assign(new Error(message), { status });
 
 function readBody(req, cap) {
 	return new Promise((resolve, reject) => {
@@ -159,6 +260,15 @@ function readBody(req, cap) {
 	});
 }
 
+async function readJsonBody(req, cap) {
+	try {
+		return JSON.parse((await readBody(req, cap)).toString("utf8") || "{}");
+	} catch (e) {
+		if (e.status) throw e;
+		throw bad("请求格式不对");
+	}
+}
+
 const isHttps = (req) => (req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
 
 function sessionCookie(req, value, maxAge) {
@@ -166,11 +276,11 @@ function sessionCookie(req, value, maxAge) {
 	return `${COOKIE}=${value}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=${maxAge}`;
 }
 
-const cleanName = (v) =>
-	String(v || "")
-		.replace(/[\u0000-\u001f\\/:*?"<>|]/g, "")
+const clean = (v, max) =>
+	String(v ?? "")
+		.replace(/[\u0000-\u001f\u007f]/g, "")
 		.trim()
-		.slice(0, 80) || "未命名";
+		.slice(0, max);
 
 const cleanAlbum = (v) => {
 	const s = String(v || "").trim();
@@ -186,14 +296,40 @@ async function exists(file) {
 	}
 }
 
+/* ---------- 书签校验 ---------- */
+
+const URL_OK = /^(https?:\/\/[^\s]+|\/[^\s]*)$/i;
+
+function normalizeLinks(input) {
+	if (!Array.isArray(input)) throw bad("分组格式不对");
+	const groups = [];
+	for (const g of input.slice(0, 40)) {
+		const name = clean(g?.name, 40);
+		if (!name) continue;
+		const items = [];
+		for (const it of (Array.isArray(g?.items) ? g.items : []).slice(0, 120)) {
+			const title = clean(it?.title, 60);
+			const url = clean(it?.url, 300);
+			if (!title && !url) continue;
+			if (!title) throw bad(`「${name}」里有一条链接没写名称`);
+			if (!URL_OK.test(url)) throw bad(`「${name}」·「${title}」的网址要以 http(s):// 或 / 开头`);
+			items.push({ title, url, desc: clean(it?.desc, 120) });
+		}
+		groups.push({ name, desc: clean(g?.desc, 120), items });
+	}
+	if (!groups.length) throw bad("至少要留一个分组");
+	return groups;
+}
+
 /* ---------- 路由 ---------- */
 
 async function handle(req, res) {
 	const url = new URL(req.url, "http://localhost");
 	const p = url.pathname.replace(/\/+$/, "") || "/";
 	const method = req.method;
+	const me = currentUser(req);
 
-	// 开发期同源：非相册接口的请求回给 Astro
+	// 开发期同源：非本服务的请求回给 Astro
 	if (DEV_PROXY && !p.startsWith(PREFIX)) {
 		const target = new URL(DEV_PROXY);
 		const upstream = httpRequest(
@@ -220,33 +356,245 @@ async function handle(req, res) {
 	if (!p.startsWith(PREFIX)) return sendJson(res, 404, { error: "没有这个接口" });
 	const route = p.slice(PREFIX.length) || "/";
 
-	// 健康检查，给 Caddy / systemd 探活
 	if (route === "/health") return sendJson(res, 200, { ok: true });
 
-	// 登录态
+	/* ---- 账号 ---- */
+
 	if (route === "/session" && method === "GET") {
-		return sendJson(res, 200, { authed: isAuthed(req) });
+		return sendJson(
+			res,
+			200,
+			me
+				? { authed: true, username: me.user, nick: me.nick, avatar: me.avatar, role: me.role }
+				: { authed: false, username: null, nick: null, avatar: null, role: null },
+		);
+	}
+
+	if (route === "/register" && method === "POST") {
+		const ip = clientIp(req);
+		if (limited("reg", ip, 10, 60 * 60 * 1000)) return sendJson(res, 429, { error: "注册太频繁，一小时后再试" });
+		const body = await readJsonBody(req, MAX_JSON);
+		const name = cleanUser(body.username);
+		if (!name) return sendJson(res, 400, { error: "账号 3–24 位，只能字母数字、下划线、短横线" });
+		if (String(body.password || "").length < 8) return sendJson(res, 400, { error: "密码至少 8 位" });
+		if (store.users.some((u) => u.user.toLowerCase() === name.toLowerCase())) {
+			return sendJson(res, 409, { error: "这个账号名已经有人用了" });
+		}
+		const user = newUser(name, body.password, "user");
+		store.users.push(user);
+		await saveUsers();
+		const token = issueToken(user);
+		return sendJson(
+			res,
+			201,
+			{ authed: true, username: user.user, role: user.role },
+			{ "Set-Cookie": sessionCookie(req, token.value, token.maxAge) },
+		);
 	}
 
 	if (route === "/login" && method === "POST") {
-		const ip = req.socket.remoteAddress || "?";
-		if (rateLimited(ip)) return sendJson(res, 429, { error: "尝试太多，十分钟后再来" });
-		let body;
-		try {
-			body = JSON.parse((await readBody(req, MAX_JSON)).toString("utf8") || "{}");
-		} catch {
-			return sendJson(res, 400, { error: "请求格式不对" });
-		}
-		if (!passwordOk(body.password)) return sendJson(res, 401, { error: "口令不对" });
-		const token = issueToken();
-		return sendJson(res, 200, { authed: true }, { "Set-Cookie": sessionCookie(req, token.value, token.maxAge) });
+		const ip = clientIp(req);
+		if (limited("login", ip, 8, 10 * 60 * 1000)) return sendJson(res, 429, { error: "尝试太多，十分钟后再来" });
+		const body = await readJsonBody(req, MAX_JSON);
+		const name = clean(body.username, 40).toLowerCase();
+		const user = name ? store.users.find((u) => u.user.toLowerCase() === name) : null;
+		if (!user || !passwordOk(user, body.password)) return sendJson(res, 401, { error: "账号或密码不对" });
+		const token = issueToken(user);
+		return sendJson(
+			res,
+			200,
+			{ authed: true, username: user.user, role: user.role },
+			{ "Set-Cookie": sessionCookie(req, token.value, token.maxAge) },
+		);
 	}
 
 	if (route === "/logout" && method === "POST") {
 		return sendJson(res, 200, { authed: false }, { "Set-Cookie": sessionCookie(req, "", 0) });
 	}
 
-	// 相册列表（公开）
+	if (route === "/account" && method === "POST") {
+		if (!me) return sendJson(res, 401, { error: "没登录" });
+		const body = await readJsonBody(req, MAX_JSON);
+		if (!passwordOk(me, body.currentPassword)) return sendJson(res, 401, { error: "当前密码不对" });
+		const want = clean(body.username, 40);
+		if (want && want.toLowerCase() !== me.user.toLowerCase()) {
+			const name = cleanUser(want);
+			if (!name) return sendJson(res, 400, { error: "账号 3–24 位，只能字母数字、下划线、短横线" });
+			if (store.users.some((u) => u.id !== me.id && u.user.toLowerCase() === name.toLowerCase())) {
+				return sendJson(res, 409, { error: "这个账号名已经有人用了" });
+			}
+			me.user = name;
+		}
+		if (body.newPassword) {
+			if (String(body.newPassword).length < 8) return sendJson(res, 400, { error: "新密码至少 8 位" });
+			me.salt = randomBytes(16).toString("hex");
+			me.hash = hashPassword(body.newPassword, me.salt);
+			// epoch +1：这个账号在别处的登录态一起作废
+			me.epoch += 1;
+		}
+		await saveUsers();
+		const token = issueToken(me);
+		return sendJson(
+			res,
+			200,
+			{ authed: true, username: me.user, role: me.role },
+			{ "Set-Cookie": sessionCookie(req, token.value, token.maxAge) },
+		);
+	}
+
+	// 自己的资料：昵称 + 头像。改这两样不要密码，改账号/密码才要
+	if (route === "/profile" && method === "POST") {
+		if (!me) return sendJson(res, 401, { error: "没登录" });
+		const body = await readJsonBody(req, MAX_JSON);
+		const nick = clean(body.nick, 24);
+		if (!nick) return sendJson(res, 400, { error: "昵称不能空" });
+		me.nick = nick;
+		await saveUsers();
+		return sendJson(res, 200, { nick: me.nick, avatar: me.avatar });
+	}
+
+	if (route === "/avatar" && method === "PUT") {
+		if (!me) return sendJson(res, 401, { error: "没登录" });
+		const ct = String(req.headers["content-type"] || "").toLowerCase();
+		if (!ct.startsWith("image/")) return sendJson(res, 415, { error: "只收图片" });
+		let buf;
+		try {
+			buf = await readBody(req, MAX_AVATAR);
+		} catch (e) {
+			return sendJson(res, e.status || 400, { error: e.status === 413 ? "头像别超过 4MB" : "读取失败" });
+		}
+		try {
+			// 一律裁成方图，省得前边靠 object-fit 各写各的
+			await sharp(buf, { limitInputPixels: 50e6 })
+				.rotate()
+				.resize(320, 320, { fit: "cover" })
+				.webp({ quality: 86 })
+				.toFile(path.join(AVATAR_DIR, `${me.id}.webp`));
+		} catch {
+			return sendJson(res, 415, { error: "解不出这张图" });
+		}
+		// ?v= 换图后浏览器不会拿旧缓存
+		me.avatar = `${PREFIX}/avatar/${me.id}?v=${Date.now().toString(36)}`;
+		await saveUsers();
+		return sendJson(res, 200, { avatar: me.avatar });
+	}
+
+	const oneAvatar = route.match(/^\/avatar\/([0-9a-f-]{36})$/);
+	if (oneAvatar && method === "GET") {
+		const file = path.join(AVATAR_DIR, `${oneAvatar[1]}.webp`);
+		if (!(await exists(file))) return sendJson(res, 404, { error: "没有这张图" });
+		res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+		createReadStream(file).pipe(res);
+		return;
+	}
+
+	// 管理员：看人、删人
+	if (route === "/users" && method === "GET") {
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
+		return sendJson(res, 200, {
+			users: store.users.map(({ id, user, nick, avatar, role, createdAt }) => ({ id, user, nick, avatar, role, createdAt })),
+		});
+	}
+
+	const oneUser = route.match(/^\/users\/([0-9a-f-]{36})$/);
+	if (oneUser && method === "DELETE") {
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
+		const target = store.users.find((u) => u.id === oneUser[1]);
+		if (!target) return sendJson(res, 404, { error: "没有这个人" });
+		if (target.id === me.id) return sendJson(res, 400, { error: "不能删自己" });
+		if (target.role === "admin" && store.users.filter((u) => u.role === "admin").length < 2) {
+			return sendJson(res, 400, { error: "至少要留一个管理员" });
+		}
+		store.users = store.users.filter((u) => u.id !== target.id);
+		await unlink(path.join(AVATAR_DIR, `${target.id}.webp`)).catch(() => {});
+		await saveUsers();
+		return sendJson(res, 200, { ok: true });
+	}
+
+	/* ---- 书签导航 ---- */
+
+	if (route === "/links" && method === "GET") {
+		return sendJson(res, 200, { rev: links.rev || 0, groups: links.groups || [] });
+	}
+
+	if (route === "/links" && method === "PUT") {
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
+		const body = await readJsonBody(req, MAX_LINKS);
+		if (Number(body.rev || 0) !== (links.rev || 0)) {
+			return sendJson(res, 409, { error: "别处已经改过了，刷新页面再改", rev: links.rev });
+		}
+		links = { rev: (links.rev || 0) + 1, groups: normalizeLinks(body.groups), updatedAt: new Date().toISOString() };
+		await saveLinks();
+		return sendJson(res, 200, { rev: links.rev, groups: links.groups });
+	}
+
+	/* ---- 主页日夜背景 ---- */
+
+	// 只认相册里还存在的图，顺手去重；两批各留 30 张，随机够用了
+	function normalizeTheme(input) {
+		const known = new Set(index.images.map((i) => i.id));
+		const out = { day: [], night: [] };
+		for (const key of ["day", "night"]) {
+			const list = Array.isArray(input?.[key]) ? input[key] : [];
+			for (const id of list) {
+				if (typeof id === "string" && known.has(id) && !out[key].includes(id)) out[key].push(id);
+			}
+			out[key] = out[key].slice(0, 30);
+		}
+		return out;
+	}
+
+	if (route === "/theme" && method === "GET") {
+		return sendJson(res, 200, normalizeTheme(theme));
+	}
+
+	if (route === "/theme" && method === "PUT") {
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
+		const body = await readJsonBody(req, MAX_JSON);
+		theme = normalizeTheme(body);
+		await saveTheme();
+		return sendJson(res, 200, theme);
+	}
+
+
+	/* ---- 主页照片墙 ---- */
+
+	// 两项一类：相纸（图必须还在相册里 + 40 字说明）、便签（纯文字）。
+	// 混在一起排，最多 36 项 —— 一屏放不下就翻页
+	function normalizeWall(input) {
+		const known = new Set(index.images.map((i) => i.id));
+		const items = [];
+		for (const item of Array.isArray(input?.items) ? input.items : []) {
+			const text = clean(item?.text, 60);
+			const id = typeof item?.image === "string" ? item.image : "";
+			if (text) {
+				items.push({ text });
+				continue;
+			}
+			if (!known.has(id)) continue;
+			items.push({ image: id, caption: clean(item?.caption, 40) });
+		}
+		return {
+			note: clean(input?.note, 60),
+			sign: clean(input?.sign, 16),
+			items: items.slice(0, 36),
+		};
+	}
+
+	if (route === "/wall" && method === "GET") {
+		return sendJson(res, 200, normalizeWall(wall));
+	}
+
+	if (route === "/wall" && method === "PUT") {
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
+		const body = await readJsonBody(req, MAX_JSON);
+		wall = normalizeWall(body);
+		await saveWall();
+		return sendJson(res, 200, wall);
+	}
+
+	/* ---- 相册 ---- */
+
 	if (route === "/albums" && method === "GET") {
 		const counts = new Map();
 		for (const img of index.images) counts.set(img.album, (counts.get(img.album) || 0) + 1);
@@ -254,7 +602,6 @@ async function handle(req, res) {
 		return sendJson(res, 200, { total: index.images.length, albums });
 	}
 
-	// 图片列表（公开）
 	if (route === "/images" && method === "GET") {
 		const album = url.searchParams.get("album");
 		const limit = Math.min(Number(url.searchParams.get("limit")) || 120, 300);
@@ -267,9 +614,8 @@ async function handle(req, res) {
 		return sendJson(res, 200, { total: all.length, images });
 	}
 
-	// 上传
 	if (route === "/images" && method === "POST") {
-		if (!isAuthed(req)) return sendJson(res, 401, { error: "没登录" });
+		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
 		const ct = String(req.headers["content-type"] || "").toLowerCase();
 		if (!ct.startsWith("image/")) return sendJson(res, 415, { error: "只收图片" });
 
@@ -303,7 +649,7 @@ async function handle(req, res) {
 
 		const record = {
 			id,
-			name: cleanName(url.searchParams.get("name")),
+			name: clean(url.searchParams.get("name"), 80) || "未命名",
 			album: cleanAlbum(url.searchParams.get("album")),
 			width: meta.width,
 			height: meta.height,
@@ -350,13 +696,27 @@ async function handle(req, res) {
 		}
 
 		if (method === "DELETE") {
-			if (!isAuthed(req)) return sendJson(res, 401, { error: "没登录" });
+			if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
 			await Promise.all([
 				unlink(path.join(ORIG_DIR, `${id}.${img.ext}`)).catch(() => {}),
 				...Object.keys(SIZES).map((s) => unlink(path.join(IMG_DIR, `${id}-${s}.webp`)).catch(() => {})),
 			]);
 			index.images = index.images.filter((i) => i.id !== id);
 			await saveIndex();
+			// 从日夜背景两批里一起摘掉，免得前台抽到一张已经没了的图
+			const had = theme.day.includes(id) || theme.night.includes(id);
+			if (had) {
+				theme = {
+					day: theme.day.filter((x) => x !== id),
+					night: theme.night.filter((x) => x !== id),
+				};
+				await saveTheme();
+			}
+			// 照片墙上还挂着的话也一起摘掉
+			if (wall.items.some((item) => item.image === id)) {
+				wall.items = wall.items.filter((item) => item.image !== id);
+				await saveWall();
+			}
 			return sendJson(res, 200, { ok: true });
 		}
 	}
@@ -365,15 +725,27 @@ async function handle(req, res) {
 }
 
 await mkdir(ORIG_DIR, { recursive: true });
+await mkdir(AVATAR_DIR, { recursive: true });
 await mkdir(IMG_DIR, { recursive: true });
-await loadIndex();
+index = await readJson(DB_FILE, index);
+if (!Array.isArray(index.images)) index.images = [];
+links = await readJson(LINKS_FILE, { rev: 0, groups: [] });
+if (!Array.isArray(links.groups)) links.groups = [];
+theme = await readJson(THEME_FILE, theme);
+if (!Array.isArray(theme.day)) theme.day = [];
+if (!Array.isArray(theme.night)) theme.night = [];
+wall = await readJson(WALL_FILE, wall);
+if (!Array.isArray(wall.items)) wall.items = [];
+await loadUsers();
 
 createServer((req, res) => {
 	handle(req, res).catch((e) => {
-		console.error("[siwu-api]", req.method, req.url, e);
-		if (!res.headersSent) sendJson(res, 500, { error: "服务端出错" });
+		console.error("[siwu-api]", req.method, req.url, e.message);
+		if (!res.headersSent) sendJson(res, e.status || 500, { error: e.status ? e.message : "服务端出错" });
 		else res.end();
 	});
 }).listen(PORT, "127.0.0.1", () => {
-	console.log(`[siwu-api] http://127.0.0.1:${PORT}  数据目录 ${DATA_DIR}  已有 ${index.images.length} 张`);
+	console.log(
+		`[siwu-api] http://127.0.0.1:${PORT}  数据目录 ${DATA_DIR}  用户 ${store.users.length} / 书签 ${links.groups.length} 组 / 图 ${index.images.length} 张`,
+	);
 });
