@@ -1,0 +1,155 @@
+---
+// 主页日夜背景：后台在相册里给图打 ☀ / ☾，前台按当前主题抽一张换上去。
+// 挂在壁纸层里（Swup 容器之外），切页不重渲染，只在首次加载跑一次。
+// 构建时没有静态壁纸了：这张图就是背景本身，没配就是空白页底色。
+---
+
+<script is:inline data-swup-ignore-script>
+	(function () {
+		var API = "/api/siwu";
+		// 上次用的那张记在 sessionStorage 里：刷新时先把它画上（浏览器有缓存，几乎是瞬间），
+		// 再去问接口。不然每次刷新都要等一个来回，页底色会先亮一下
+		var CACHE = "siwu-wallpaper";
+		var picks = { day: [], night: [] };
+		var slides = [];
+		var layer = null;
+		var active = 0;
+		var current = "";
+		var token = 0;
+
+		function isDark() {
+			return document.documentElement.classList.contains("dark");
+		}
+
+		function themeName() {
+			return isDark() ? "night" : "day";
+		}
+
+		function readCache() {
+			try {
+				return JSON.parse(sessionStorage.getItem(CACHE)) || {};
+			} catch (e) {
+				return {};
+			}
+		}
+
+		function writeCache(theme, src) {
+			try {
+				var cache = readCache();
+				cache[theme] = src;
+				sessionStorage.setItem(CACHE, JSON.stringify(cache));
+			} catch (e) {
+				/* 隐私模式写不了就算了 */
+			}
+		}
+
+		function idOf(src) {
+			var m = /\/images\/([0-9a-f-]{36})/.exec(src || "");
+			return m ? m[1] : "";
+		}
+
+		function pickUrl() {
+			var own = isDark() ? picks.night : picks.day;
+			var list = own.length ? own : picks.day.length ? picks.day : picks.night;
+			if (!list.length) return "";
+			var id = list[Math.floor(Math.random() * list.length)];
+			// 手机上别下 2048 的那档
+			return API + "/images/" + id + (window.innerWidth < 768 ? "?size=small" : "?size=large");
+		}
+
+		// 上次那张还能用就接着用：还在这一批里才算数
+		function remembered() {
+			var src = readCache()[themeName()];
+			if (!src) return "";
+			var list = isDark() ? picks.night : picks.day;
+			if (!list.length) return src;
+			return list.indexOf(idOf(src)) >= 0 ? src : "";
+		}
+
+		function ensureLayer() {
+			if (layer) return true;
+			var root = document.getElementById("wallpaper-wrapper");
+			if (!root) return false;
+			layer = document.createElement("div");
+			layer.id = "siwu-wallpaper-layer";
+			layer.style.cssText = "position:absolute;inset:0;z-index:6;pointer-events:none";
+			for (var i = 0; i < 2; i++) {
+				var box = document.createElement("div");
+				box.className = "siwu-wallpaper-slide";
+				box.style.cssText = "position:absolute;inset:0;opacity:0;transition:opacity .9s ease";
+				var img = document.createElement("img");
+				img.alt = "";
+				img.decoding = "async";
+				box.appendChild(img);
+				layer.appendChild(box);
+				slides.push({ box: box, img: img });
+			}
+			root.appendChild(layer);
+			return true;
+		}
+
+		function swap(src, instant) {
+			var next = 1 - active;
+			var slide = slides[next];
+			var mine = ++token;
+			// 先下完再换：半张白图比晚半秒难看
+			var probe = new Image();
+			probe.onload = function () {
+				if (mine !== token) return;
+				slide.img.src = src;
+				if (instant) {
+					// 缓存里那张要立刻顶上，不能淡入
+					slide.box.style.transition = "none";
+					slide.box.style.opacity = "1";
+					slides[active].box.style.opacity = "0";
+					requestAnimationFrame(function () {
+						slide.box.style.transition = "";
+					});
+				} else {
+					slide.box.style.opacity = "1";
+					slides[active].box.style.opacity = "0";
+				}
+				active = next;
+			};
+			probe.src = src;
+		}
+
+		function show(src, instant) {
+			if (!src || src === current) return;
+			if (!ensureLayer()) return;
+			current = src;
+			swap(src, instant);
+			writeCache(themeName(), src);
+		}
+
+		if (!window.__siwuThemeWallpaper) {
+			window.__siwuThemeWallpaper = true;
+
+			// 先用上次那张顶上
+			show(remembered(), true);
+
+			var lastDark = isDark();
+			new MutationObserver(function () {
+				var now = isDark();
+				if (now === lastDark) return;
+				lastDark = now;
+				show(remembered() || pickUrl(), false);
+			}).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+			fetch(API + "/theme", { headers: { accept: "application/json" } })
+				.then(function (r) {
+					return r.ok ? r.json() : null;
+				})
+				.then(function (data) {
+					if (!data) return;
+					picks.day = data.day || [];
+					picks.night = data.night || [];
+					// 缓存那张还在这批里就别动，换一张又是一次闪
+					show(remembered() || pickUrl(), true);
+				})
+				.catch(function () {
+					/* 接口不在就留着缓存那张，不换 */
+				});
+		}
+	})();
+</script>

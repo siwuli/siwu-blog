@@ -1,0 +1,17 @@
+---
+/**
+ * 内页的题头：一个大标题 + 一句说明。
+ * 没有小标签、没有印章 —— 立住它的是字号和留白，不是装饰。
+ */
+interface Props {
+	title: string;
+	desc?: string;
+}
+
+const { title, desc } = Astro.props;
+---
+
+<header class="siwu-masthead">
+  <h2 class="siwu-masthead__title">{title}</h2>
+  {desc && <p class="siwu-masthead__desc">{desc}</p>}
+</header>

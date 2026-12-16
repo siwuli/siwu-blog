@@ -1,0 +1,397 @@
+---
+import { Icon } from "astro-icon/components";
+import { booknavPageConfig, siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/pages/common.css";
+import {
+	getBooknavDomain,
+	getBooknavLetter,
+	getEnabledBooknavGroups,
+	resolveBooknavIcon,
+} from "@/utils/booknav-utils";
+import "@/styles/pages/booknav.css";
+
+// 检查页面是否启用
+if (!siteConfig.pages.booknav) {
+	return Astro.redirect("/404/");
+}
+
+// 首屏先按配置渲染（没有 JS / 接口挂了也还有内容），
+// 读到 /api/siwu/links 之后再换成后台维护的那份
+const groups = getEnabledBooknavGroups();
+
+const resolvedGroups = groups.map((group) => ({
+	...group,
+	items: group.items.map((item) => ({
+		...item,
+		domain: getBooknavDomain(item.url),
+		letter: getBooknavLetter(item.title),
+		resolvedIcon: resolveBooknavIcon(item, booknavPageConfig.favicon),
+	})),
+}));
+
+const totalCount = resolvedGroups.reduce((sum, g) => sum + g.items.length, 0);
+
+const title = booknavPageConfig.title || i18n(I18nKey.booknav);
+const description =
+	booknavPageConfig.description || i18n(I18nKey.booknavDescription);
+---
+
+<MainGridLayout title={title} description={description}>
+  <div
+    class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
+  >
+    <div class="card-base z-10 px-9 py-6 relative w-full">
+      <div class="mb-4">
+        <div class="page-heading">
+          <div class="page-icon" aria-hidden="true">
+            <Icon name="material-symbols:bookmarks" />
+          </div>
+          <div>
+            <h2>{title}</h2>
+            {description && <p>{description}</p>}
+          </div>
+        </div>
+      </div>
+
+      {
+        totalCount > 0 ? (
+          <div
+            id="siwu-booknav"
+            data-favicon={booknavPageConfig.favicon.api}
+            data-favicon-on={booknavPageConfig.favicon.enabled ? "1" : ""}
+          >
+            <div class="relative mb-3">
+              <Icon
+                name="material-symbols:search"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-lg pointer-events-none"
+              />
+              <input
+                type="text"
+                data-search
+                placeholder={i18n(I18nKey.searchBooknav)}
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-(--line-divider) bg-transparent text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all duration-200 text-sm"
+              />
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-6" id="booknav-chips">
+              {resolvedGroups.map((group) => (
+                <button
+                  data-target={group.id}
+                  class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 inline-flex items-center"
+                >
+                  {group.icon && <Icon name={group.icon} class="text-base" />}
+                  {group.name}
+                  <span class="pill-count">{group.items.length}</span>
+                </button>
+              ))}
+            </div>
+
+            <div class="booknav-groups" id="booknav-groups">
+              {resolvedGroups.map((group) => (
+                <section
+                  id={group.id}
+                  class="booknav-group mb-8 last:mb-2"
+                  data-group-id={group.id}
+                >
+                  <div class="booknav-group-heading flex items-center gap-2 mb-3 pb-2 border-b border-(--line-divider)">
+                    {group.icon && (
+                      <Icon
+                        name={group.icon}
+                        class="text-(--primary) text-xl shrink-0"
+                      />
+                    )}
+                    <div class="flex items-baseline gap-2 min-w-0">
+                      <h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 shrink-0">
+                        {group.name}
+                      </h2>
+                      {group.desc && (
+                        <span class="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                          {group.desc}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div class="booknav-grid">
+                    {group.items.map((item) => (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={item.desc || item.title}
+                        data-title={item.title.toLowerCase()}
+                        data-desc={(item.desc || "").toLowerCase()}
+                        data-domain={item.domain.toLowerCase()}
+                        class="booknav-card group flex items-center gap-3 p-3 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
+                      >
+                        <div class="absolute inset-0 bg-(--primary) opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none" />
+                        <div
+                          class="booknav-icon relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 flex items-center justify-center group-hover:scale-105 transition-transform duration-300"
+                          data-letter={item.letter}
+                        >
+                          {item.resolvedIcon.kind === "icon" && (
+                            <Icon
+                              name={item.resolvedIcon.value}
+                              class="text-6xl text-neutral-700 dark:text-neutral-200"
+                            />
+                          )}
+                          {item.resolvedIcon.kind === "image" && (
+                            <img
+                              src={item.resolvedIcon.value}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              referrerpolicy="no-referrer"
+                              class="w-full h-full object-contain"
+                            />
+                          )}
+                          {item.resolvedIcon.kind === "letter" && (
+                            <span class="booknav-letter">{item.letter}</span>
+                          )}
+                        </div>
+                        <Icon
+                          name="material-symbols:arrow-outward-rounded"
+                          class="absolute top-3 right-3 text-(--primary) text-lg opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
+                        />
+                        <div class="grow min-w-0 flex flex-col justify-center">
+                          <div class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4">
+                            {item.title}
+                          </div>
+                          <div class="text-sm text-neutral-500 dark:text-neutral-400 truncate">
+                            {item.desc || item.domain}
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div class="booknav-empty hidden flex-col items-center justify-center py-12 text-neutral-400 dark:text-neutral-500">
+              <Icon name="material-symbols:search-off-rounded" class="text-4xl mb-3" />
+              <div class="text-sm">{i18n(I18nKey.searchNoResults)}</div>
+            </div>
+          </div>
+        ) : (
+          <div class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-500">
+            <Icon name="material-symbols:bookmarks" class="text-6xl mb-4 opacity-50" />
+            <p class="text-lg">{i18n(I18nKey.booknavEmpty)}</p>
+          </div>
+        )
+      }
+    </div>
+  </div>
+
+  <script slot="head" is:inline>
+    // 后台维护的那份书签：读到就用它重画（空表就保留首屏按配置渲染的内容）
+    (function () {
+      var API = "/api/siwu/links";
+
+      function boot() {
+        var root = document.getElementById("siwu-booknav");
+        if (!root || root.dataset.ready === "1") return;
+        root.dataset.ready = "1";
+
+        var chips = document.getElementById("booknav-chips");
+        var list = document.getElementById("booknav-groups");
+        var empty = root.querySelector(".booknav-empty");
+        var faviconApi = root.dataset.favicon || "";
+        var faviconOn = root.dataset.faviconOn === "1";
+
+        function domain(url) {
+          try {
+            return new URL(url).hostname.replace(/^www\./, "");
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function letterOf(text) {
+          var t = (text || "").trim();
+          if (!t) return "?";
+          return /[a-z]/i.test(t[0]) ? t[0].toUpperCase() : t[0];
+        }
+
+        function card(item) {
+          var a = document.createElement("a");
+          a.href = item.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className =
+            "booknav-card group flex items-center gap-3 p-3 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden";
+          a.dataset.title = (item.title || "").toLowerCase();
+          a.dataset.desc = (item.desc || "").toLowerCase();
+          var host = domain(item.url);
+          a.dataset.domain = host.toLowerCase();
+          a.title = item.desc || item.title;
+
+          var wash = document.createElement("div");
+          wash.className =
+            "absolute inset-0 bg-(--primary) opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none";
+          a.appendChild(wash);
+
+          var box = document.createElement("div");
+          box.className =
+            "booknav-icon relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 flex items-center justify-center group-hover:scale-105 transition-transform duration-300";
+          box.dataset.letter = letterOf(item.title);
+
+          var custom = typeof item.icon === "string" && /^(https?:\/\/|\/)/.test(item.icon) ? item.icon : "";
+          var src = custom || (faviconOn && host ? faviconApi.replace("{domain}", host) : "");
+          if (src) {
+            var img = document.createElement("img");
+            img.src = src;
+            img.alt = item.title;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.referrerPolicy = "no-referrer";
+            img.className = "w-full h-full object-contain";
+            img.addEventListener("error", function () {
+              box.innerHTML = "";
+              box.appendChild(letterEl(box.dataset.letter));
+            });
+            box.appendChild(img);
+          } else {
+            box.appendChild(letterEl(box.dataset.letter));
+          }
+          a.appendChild(box);
+
+          var text = document.createElement("div");
+          text.className = "grow min-w-0 flex flex-col justify-center";
+          var name = document.createElement("div");
+          name.className =
+            "font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4";
+          name.textContent = item.title;
+          var sub = document.createElement("div");
+          sub.className = "text-sm text-neutral-500 dark:text-neutral-400 truncate";
+          sub.textContent = item.desc || host;
+          text.appendChild(name);
+          text.appendChild(sub);
+          a.appendChild(text);
+          return a;
+        }
+
+        function letterEl(letter) {
+          var span = document.createElement("span");
+          span.className = "booknav-letter";
+          span.textContent = letter || "?";
+          return span;
+        }
+
+        var GROUP_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>';
+
+        function render(groups) {
+          chips.innerHTML = "";
+          list.innerHTML = "";
+          groups.forEach(function (g, gi) {
+            var id = "g" + gi;
+            var chip = document.createElement("button");
+            chip.type = "button";
+            chip.className =
+              "category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 inline-flex items-center";
+            chip.dataset.target = id;
+            chip.insertAdjacentHTML("afterbegin", GROUP_ICON);
+            chip.appendChild(document.createTextNode(g.name));
+            var count = document.createElement("span");
+            count.className = "pill-count";
+            count.textContent = g.items.length;
+            chip.appendChild(count);
+            chips.appendChild(chip);
+
+            var section = document.createElement("section");
+            section.id = id;
+            section.className = "booknav-group mb-8 last:mb-2";
+            section.dataset.groupId = id;
+
+            var head = document.createElement("div");
+            head.className =
+              "booknav-group-heading flex items-center gap-2 mb-3 pb-2 border-b border-(--line-divider)";
+            var h2 = document.createElement("h2");
+            h2.className =
+              "text-lg font-bold text-neutral-900 dark:text-neutral-100 shrink-0";
+            h2.textContent = g.name;
+            var icon = document.createElement("span");
+            icon.className = "text-(--primary) text-xl shrink-0 inline-flex";
+            icon.innerHTML = GROUP_ICON;
+            head.appendChild(icon);
+            var wrap = document.createElement("div");
+            wrap.className = "flex items-baseline gap-2 min-w-0";
+            wrap.appendChild(h2);
+            if (g.desc) {
+              var desc = document.createElement("span");
+              desc.className = "text-xs text-neutral-500 dark:text-neutral-400 truncate";
+              desc.textContent = g.desc;
+              wrap.appendChild(desc);
+            }
+            head.appendChild(wrap);
+
+            var grid = document.createElement("div");
+            grid.className = "booknav-grid";
+            g.items.forEach(function (it) {
+              grid.appendChild(card(it));
+            });
+
+            section.appendChild(head);
+            section.appendChild(grid);
+            list.appendChild(section);
+          });
+        }
+
+        function filter() {
+          var input = root.querySelector("[data-search]");
+          var q = (input && input.value ? input.value : "").toLowerCase().trim();
+          var sections = list.querySelectorAll("[data-group-id]");
+          var any = false;
+          sections.forEach(function (section) {
+            var shown = 0;
+            section.querySelectorAll(".booknav-card").forEach(function (c) {
+              var hit =
+                !q ||
+                (c.dataset.title || "").indexOf(q) >= 0 ||
+                (c.dataset.desc || "").indexOf(q) >= 0 ||
+                (c.dataset.domain || "").indexOf(q) >= 0;
+              c.style.display = hit ? "" : "none";
+              if (hit) shown++;
+            });
+            section.style.display = shown ? "" : "none";
+            if (shown) any = true;
+          });
+          if (empty) {
+            empty.classList.toggle("hidden", any);
+            empty.classList.toggle("flex", !any);
+          }
+        }
+
+        root.addEventListener("input", function (e) {
+          if (e.target && e.target.matches && e.target.matches("[data-search]")) filter();
+        });
+        root.addEventListener("click", function (e) {
+          var btn = e.target.closest && e.target.closest("button[data-target]");
+          if (!btn) return;
+          var section = list.querySelector('[data-group-id="' + btn.dataset.target + '"]');
+          if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        fetch(API, { headers: { accept: "application/json" } })
+          .then(function (r) {
+            return r.ok ? r.json() : Promise.reject(r.status);
+          })
+          .then(function (data) {
+            var groups = (data && data.groups) || [];
+            if (!groups.length) return; // 后台还没填，保留配置那份
+            render(groups);
+          })
+          .catch(function () {
+            /* 接口没起就继续用首屏那份 */
+          });
+      }
+
+      boot();
+      document.addEventListener("astro:page-load", boot);
+      document.addEventListener("swup:page:view", boot);
+    })();
+  </script>
+</MainGridLayout>

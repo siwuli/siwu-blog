@@ -1,0 +1,1399 @@
+---
+import Layout from "@/layouts/Layout.astro";
+
+// 控制台：导航站 / 相册 / 账号。三个面板都是运行时读写后端，不触发重新构建。
+---
+
+<Layout title="控制台">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+
+  <div class="adm" id="adm">
+    <header class="adm-top">
+      <a class="adm-brand" href="/">
+        <img class="adm-brand__avatar" src="/favicon/siwu-plane.svg" alt="" />
+        <span>SIWU</span>
+        <small>控制台</small>
+      </a>
+
+      <nav class="adm-tabs" role="tablist" aria-label="后台分区">
+        <button type="button" role="tab" id="tab-links" data-tab="links" aria-selected="true" class="is-on">导航</button>
+        <button type="button" role="tab" id="tab-album" data-tab="album" aria-selected="false">相册</button>
+        <button type="button" role="tab" id="tab-users" data-tab="users" aria-selected="false">用户</button>
+        <button type="button" role="tab" id="tab-account" data-tab="account" aria-selected="false">账号</button>
+      </nav>
+
+      <div class="adm-actions">
+        <span class="adm-who" id="adm-who"></span>
+        <a class="adm-btn adm-btn--ghost" href="/" target="_blank" rel="noopener">查看站点</a>
+        <button type="button" class="adm-btn adm-btn--ghost" id="adm-logout">退出</button>
+      </div>
+    </header>
+
+    <main class="adm-main">
+      <section class="adm-panel is-on" id="panel-links" role="tabpanel" aria-labelledby="tab-links">
+        <div class="adm-head">
+          <div>
+            <h2>站点导航</h2>
+            <p>/booknav 上的分组和链接。改完点保存，前台刷新就能看到，不用重新构建。</p>
+          </div>
+          <div class="adm-head__side">
+            <span class="adm-msg" id="links-msg"></span>
+            <span class="adm-stat" id="links-stat"></span>
+            <button type="button" class="adm-btn adm-btn--ghost" id="links-add">+ 分组</button>
+            <button type="button" class="adm-btn" id="links-save">保存</button>
+          </div>
+        </div>
+        <div class="adm-links" id="links-list"></div>
+      </section>
+
+      <section class="adm-panel" id="panel-album" role="tabpanel" aria-labelledby="tab-album" hidden>
+        <div class="adm-head">
+          <div>
+            <h2>相册</h2>
+            <p>原图落盘，自动生成三档 webp。拖进来或者点「选图」。图下面的 ☀ / ☾ 把它放进主页白天 / 夜间背景。</p>
+          </div>
+          <div class="adm-head__side">
+            <span class="adm-stat" id="theme-stat"></span>
+            <span class="adm-stat" id="album-stat"></span>
+          </div>
+        </div>
+        <div class="adm-upload">
+          <input id="album-name" type="text" placeholder="相册名（留空＝未分组）" autocomplete="off" />
+          <label class="adm-btn adm-btn--ghost" for="album-file">选图</label>
+          <input id="album-file" type="file" accept="image/*" multiple hidden />
+          <span class="adm-msg" id="album-msg"></span>
+        </div>
+        <div class="adm-drop" id="album-drop"><span>把图拖到这里</span></div>
+        <div class="adm-grid" id="album-grid"></div>
+
+        <div class="adm-wall">
+          <div class="adm-head__side" style="justify-content: flex-start">
+            <div>
+              <h3>主页照片墙</h3>
+              <p>相册每张图下面的 📌 把图贴到主页墙上；下面的字就是说明。一屏放不下的会横向翻页。</p>
+            </div>
+            <span class="adm-stat" id="wall-stat"></span>
+          </div>
+          <div class="adm-wall__note">
+            <input id="wall-note" type="text" maxlength="60" placeholder="便签上的一句话" autocomplete="off" />
+            <input id="wall-sign" type="text" maxlength="16" placeholder="落款" autocomplete="off" />
+            <button id="wall-add-note" type="button" class="adm-btn adm-btn--ghost">＋ 便签</button>
+            <span class="adm-msg" id="wall-msg"></span>
+          </div>
+          <div class="adm-wall__list" id="wall-list"></div>
+        </div>
+      </section>
+
+      <section class="adm-panel" id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
+        <div class="adm-head">
+          <div>
+            <h2>用户</h2>
+            <p>注册是开着的。这里能看到都有谁、谁在管；删掉的人立刻掉线。</p>
+          </div>
+          <span class="adm-stat" id="users-stat"></span>
+        </div>
+        <div class="adm-users" id="users-list"></div>
+      </section>
+
+      <section class="adm-panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" hidden>
+        <div class="adm-head">
+          <div>
+            <h2>账号</h2>
+            <p>这是你自己的账号。改密码后其它设备上的登录态会失效，这台会保持登录。</p>
+          </div>
+        </div>
+        <form class="adm-form" id="account-form">
+          <label>账号<input id="acc-user" type="text" autocomplete="username" required /></label>
+          <label>当前密码<input id="acc-old" type="password" autocomplete="current-password" required /></label>
+          <label>新密码<input id="acc-new" type="password" autocomplete="new-password" placeholder="不改就留空（至少 8 位）" /></label>
+          <div class="adm-form__foot">
+            <button type="submit" class="adm-btn">保存账号</button>
+            <span class="adm-msg" id="account-msg"></span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+</Layout>
+
+<style is:global>
+	/* 后台自带的颜色变量：Firefly 没有 --text-90 这类，暗色下会一路用深色兜底 */
+	.adm {
+		--adm-ink: #1b1f19;
+		--adm-ink-2: #6b6f64;
+		--adm-card: rgba(255, 255, 255, 0.72);
+		--adm-pill: #ffffff;
+		--adm-bg: #f1f3ee;
+		min-height: 100vh;
+		padding: 0 24px 64px;
+		background:
+			radial-gradient(60% 40% at 10% 0%, rgba(126, 224, 194, 0.16), transparent 70%),
+			radial-gradient(50% 36% at 92% 4%, rgba(255, 205, 150, 0.18), transparent 72%),
+			var(--adm-bg);
+		color: var(--adm-ink);
+	}
+	html.dark .adm {
+		--adm-ink: #eef1f6;
+		--adm-ink-2: #9aa2ae;
+		--adm-card: rgba(255, 255, 255, 0.05);
+		--adm-pill: rgba(255, 255, 255, 0.13);
+		--adm-bg: #0f1217;
+		background:
+			radial-gradient(60% 40% at 10% 0%, rgba(78, 168, 150, 0.14), transparent 70%),
+			radial-gradient(50% 36% at 92% 4%, rgba(180, 138, 92, 0.12), transparent 72%),
+			var(--adm-bg);
+	}
+
+	/* ---------- 顶栏 ---------- */
+	/* 不加 sticky / 底色：底色跟页面的渐变色对不齐，会横着切出一条色块 */
+	.adm-top {
+		display: flex;
+		align-items: center;
+		gap: 18px;
+		max-width: 1120px;
+		margin: 0 auto;
+		padding: 20px 0 14px;
+		border-bottom: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+	}
+	.adm-brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		flex: none;
+		color: inherit;
+		text-decoration: none;
+	}
+	.adm-brand img {
+		width: 24px;
+		height: 24px;
+		border-radius: 999px;
+	}
+	.adm-brand span {
+		font-size: 14px;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+	}
+	.adm-brand small {
+		font-size: 10.5px;
+		letter-spacing: 0.16em;
+		color: var(--adm-ink-2);
+		padding-left: 8px;
+		border-left: 1px solid color-mix(in srgb, var(--adm-ink) 16%, transparent);
+	}
+
+	.adm-tabs {
+		display: flex;
+		gap: 2px;
+		margin-inline: auto;
+		padding: 3px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--adm-pill) 55%, transparent);
+	}
+	.adm-tabs button {
+		height: 30px;
+		padding: 0 16px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		font-size: 12.5px;
+		font-weight: 550;
+		color: var(--adm-ink-2);
+		cursor: pointer;
+		transition:
+			background 0.22s ease,
+			color 0.22s ease,
+			box-shadow 0.22s ease;
+	}
+	.adm-tabs button:hover {
+		color: var(--adm-ink);
+	}
+	.adm-tabs button.is-on {
+		background: var(--adm-pill);
+		color: var(--adm-ink);
+		box-shadow: 0 2px 8px rgba(40, 52, 44, 0.1);
+	}
+
+	.adm-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: none;
+	}
+	.adm-who {
+		font-size: 12px;
+		color: var(--adm-ink-2);
+	}
+
+	/* ---------- 通用按钮 ---------- */
+	.adm-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: 32px;
+		padding: 0 15px;
+		border: 1px solid transparent;
+		border-radius: 999px;
+		background: var(--adm-ink);
+		color: var(--adm-bg);
+		font-size: 12.5px;
+		font-weight: 600;
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			opacity 0.2s ease,
+			background 0.2s ease;
+	}
+	.adm-btn:hover {
+		opacity: 0.88;
+	}
+	.adm-btn--ghost {
+		background: transparent;
+		border-color: color-mix(in srgb, var(--adm-ink) 14%, transparent);
+		color: var(--adm-ink);
+	}
+	.adm-btn--ghost:hover {
+		background: color-mix(in srgb, var(--adm-ink) 6%, transparent);
+		opacity: 1;
+	}
+
+	/* ---------- 面板 ---------- */
+	.adm-main {
+		max-width: 1120px;
+		margin: 8px auto 0;
+	}
+	.adm-panel {
+		animation: adm-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.adm-panel[hidden] {
+		display: none;
+	}
+	@keyframes adm-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	.adm-head {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 20px;
+		margin-bottom: 16px;
+	}
+	.adm-head h2 {
+		margin: 0 0 4px;
+		font-size: 21px;
+		font-weight: 800;
+		letter-spacing: -0.01em;
+	}
+	.adm-head p {
+		margin: 0;
+		font-size: 12.5px;
+		line-height: 1.7;
+		color: var(--adm-ink-2);
+	}
+	.adm-head__side {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: none;
+	}
+	.adm-stat {
+		font-size: 12px;
+		color: var(--adm-ink-2);
+		white-space: nowrap;
+	}
+	.adm-msg {
+		font-size: 12px;
+		color: var(--adm-ink-2);
+		overflow-wrap: anywhere;
+	}
+	.adm-msg.is-err {
+		color: #cf6474;
+	}
+	.adm-msg.is-ok {
+		color: #2f9a7b;
+	}
+
+	/* ---------- 导航编辑器 ---------- */
+	.adm-links {
+		display: grid;
+		gap: 12px;
+	}
+	.adm-group {
+		padding: 14px 16px 12px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		border-radius: 18px;
+		background: var(--adm-card);
+	}
+	.adm-group__top {
+		display: grid;
+		grid-template-columns: 180px minmax(0, 1fr) 30px;
+		gap: 8px;
+		align-items: center;
+		padding-bottom: 10px;
+		border-bottom: 1px dashed color-mix(in srgb, var(--adm-ink) 8%, transparent);
+	}
+	.adm-group__top input:first-child {
+		font-weight: 700;
+	}
+	.adm-items {
+		display: grid;
+		gap: 6px;
+		padding: 10px 0 0;
+	}
+	.adm-item {
+		display: grid;
+		grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) 30px;
+		gap: 8px;
+		align-items: center;
+	}
+	.adm input[type="text"],
+	.adm input[type="password"] {
+		width: 100%;
+		height: 34px;
+		padding: 0 11px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 10%, transparent);
+		border-radius: 10px;
+		background: transparent;
+		font-size: 12.5px;
+		color: var(--adm-ink);
+		outline: none;
+		transition:
+			border-color 0.18s ease,
+			box-shadow 0.18s ease;
+	}
+	.adm input::placeholder {
+		color: color-mix(in srgb, var(--adm-ink-2) 72%, transparent);
+	}
+	.adm input:focus {
+		border-color: var(--primary, #5fd3b4);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #5fd3b4) 18%, transparent);
+	}
+	.adm-x {
+		width: 28px;
+		height: 28px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: color-mix(in srgb, var(--adm-ink-2) 80%, transparent);
+		font-size: 16px;
+		line-height: 1;
+		cursor: pointer;
+		transition:
+			background 0.18s ease,
+			color 0.18s ease;
+	}
+	.adm-x:hover {
+		background: color-mix(in srgb, #cf6474 14%, transparent);
+		color: #cf6474;
+	}
+	.adm-add {
+		margin-top: 8px;
+		padding: 5px 12px;
+		border: 1px dashed color-mix(in srgb, var(--adm-ink) 16%, transparent);
+		border-radius: 999px;
+		background: transparent;
+		font-size: 11.5px;
+		color: var(--adm-ink-2);
+		cursor: pointer;
+	}
+	.adm-add:hover {
+		border-color: var(--primary, #5fd3b4);
+		color: var(--adm-ink);
+	}
+	.adm-empty {
+		padding: 30px 4px;
+		text-align: center;
+		font-size: 12.5px;
+		color: var(--adm-ink-2);
+	}
+
+	/* ---------- 相册 ---------- */
+	.adm-upload {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-bottom: 10px;
+	}
+	.adm-upload input[type="text"] {
+		width: 220px;
+	}
+	.adm-drop {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 22px;
+		border: 1px dashed color-mix(in srgb, var(--adm-ink) 16%, transparent);
+		border-radius: 16px;
+		font-size: 12.5px;
+		color: var(--adm-ink-2);
+		cursor: pointer;
+		transition:
+			border-color 0.2s ease,
+			background 0.2s ease;
+	}
+	.adm-drop.is-over {
+		border-color: var(--primary, #5fd3b4);
+		background: color-mix(in srgb, var(--primary, #5fd3b4) 8%, transparent);
+	}
+	.adm-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+		gap: 10px;
+		margin-top: 14px;
+	}
+	.adm-card {
+		position: relative;
+		overflow: hidden;
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--adm-ink) 5%, transparent);
+	}
+	.adm-card img {
+		display: block;
+		width: 100%;
+		height: 130px;
+		object-fit: cover;
+	}
+	.adm-card footer {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 7px 9px;
+		font-size: 11px;
+		color: var(--adm-ink-2);
+	}
+	.adm-card footer span {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* 图脚上的 ☀ / ☾：点一下进白天 / 夜间那批 */
+	.adm-tag {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 22px;
+		height: 22px;
+		padding: 0;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 14%, transparent);
+		border-radius: 999px;
+		background: transparent;
+		font-size: 11px;
+		line-height: 1;
+		color: var(--adm-ink-2);
+		cursor: pointer;
+		transition:
+			background 0.2s ease,
+			color 0.2s ease,
+			border-color 0.2s ease;
+	}
+	.adm-tag:hover {
+		background: color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		color: var(--adm-ink);
+	}
+	.adm-tag.is-on {
+		border-color: transparent;
+		background: var(--adm-ink);
+		color: var(--adm-bg);
+	}
+
+
+	/* ---------- 照片墙 ---------- */
+	.adm-wall {
+		display: grid;
+		gap: 12px;
+		margin-top: 14px;
+		padding-top: 16px;
+		border-top: 1px dashed color-mix(in srgb, var(--adm-ink) 14%, transparent);
+	}
+	.adm-wall h3 {
+		margin: 0;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+	.adm-wall__note {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+	.adm-wall__note input {
+		flex: 1 1 220px;
+		min-width: 0;
+		padding: 8px 11px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 12%, transparent);
+		border-radius: 10px;
+		background: transparent;
+		font: inherit;
+		font-size: 12px;
+		color: var(--adm-ink);
+	}
+	.adm-wall__list {
+		display: grid;
+		gap: 8px;
+		max-width: 720px;
+	}
+	.adm-wall-row {
+		display: grid;
+		grid-template-columns: 54px minmax(0, 1fr) 26px 26px 26px;
+		align-items: center;
+		gap: 8px;
+		padding: 7px 9px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		border-radius: 12px;
+	}
+	.adm-wall-row img {
+		width: 54px;
+		height: 40px;
+		object-fit: cover;
+		border-radius: 7px;
+		background: color-mix(in srgb, var(--adm-ink) 6%, transparent);
+	}
+	.adm-wall-row .mark {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 54px;
+		height: 40px;
+		border-radius: 7px;
+		background: #fff6dc;
+		font-size: 12px;
+		color: #8a7a68;
+	}
+	.adm-wall-row input {
+		min-width: 0;
+		padding: 6px 9px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 10%, transparent);
+		border-radius: 8px;
+		background: transparent;
+		font: inherit;
+		font-size: 12px;
+		color: var(--adm-ink);
+	}
+	.adm-wall-row button {
+		width: 26px;
+		height: 26px;
+		padding: 0;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 12%, transparent);
+		border-radius: 8px;
+		background: transparent;
+		font-size: 12px;
+		line-height: 1;
+		color: var(--adm-ink-2);
+		cursor: pointer;
+	}
+	.adm-wall-row button:hover {
+		background: color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		color: var(--adm-ink);
+	}
+	.adm-wall-empty {
+		font-size: 12px;
+		color: var(--adm-ink-2);
+	}
+
+	/* ---------- 用户 ---------- */
+	.adm-users {
+		display: grid;
+		gap: 8px;
+		max-width: 560px;
+	}
+	.adm-user {
+		display: grid;
+		grid-template-columns: 26px minmax(0, 1fr) 92px 104px 30px;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 14px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		border-radius: 14px;
+		background: var(--adm-card);
+		font-size: 13px;
+	}
+	.adm-user__ava {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		overflow: hidden;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		font-size: 12px;
+		color: var(--adm-ink-2);
+	}
+	.adm-user__ava img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.adm-user__name {
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.adm-user__role {
+		font-size: 11.5px;
+		color: var(--adm-ink-2);
+	}
+	.adm-user__role.is-admin {
+		color: color-mix(in srgb, var(--primary, #5fd3b4) 78%, var(--adm-ink));
+		font-weight: 650;
+	}
+	.adm-user__when {
+		font-size: 11.5px;
+		color: var(--adm-ink-2);
+	}
+
+	/* ---------- 账号 ---------- */
+	.adm-form {
+		display: grid;
+		gap: 12px;
+		max-width: 420px;
+		padding: 20px;
+		border: 1px solid color-mix(in srgb, var(--adm-ink) 8%, transparent);
+		border-radius: 18px;
+		background: var(--adm-card);
+	}
+	.adm-form label {
+		display: grid;
+		gap: 6px;
+		font-size: 11.5px;
+		letter-spacing: 0.06em;
+		color: var(--adm-ink-2);
+	}
+	.adm-form input {
+		height: 40px !important;
+	}
+	.adm-form__foot {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-top: 4px;
+	}
+
+	@media (max-width: 860px) {
+		.adm {
+			padding: 0 14px 48px;
+		}
+		.adm-top {
+			flex-wrap: wrap;
+			gap: 10px;
+			padding: 12px 0;
+		}
+		.adm-tabs {
+			order: 3;
+			width: 100%;
+			justify-content: center;
+			margin: 0;
+		}
+		.adm-actions {
+			margin-left: auto;
+		}
+		.adm-who {
+			display: none;
+		}
+		.adm-head {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.adm-head__side {
+			width: 100%;
+			justify-content: flex-end;
+		}
+		.adm-group__top {
+			grid-template-columns: minmax(0, 1fr) 30px;
+		}
+		.adm-group__top input:nth-child(2) {
+			grid-column: 1 / 2;
+		}
+		.adm-item {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+		}
+		.adm-item input:nth-child(3) {
+			display: none;
+		}
+	}
+</style>
+
+<script is:inline>
+	(function () {
+		var API = "/api/siwu";
+		var loginUrl = "/login?next=" + encodeURIComponent("/admin");
+		var state = { rev: 0, groups: [], theme: { day: [], night: [] }, wall: { note: "", sign: "", items: [] } };
+		var $ = function (id) {
+			return document.getElementById(id);
+		};
+
+		function json(r) {
+			return r.json().then(function (b) {
+				if (!r.ok) throw new Error(b && b.error ? b.error : "请求失败");
+				return b;
+			});
+		}
+
+		function say(el, text, kind) {
+			if (!el) return;
+			el.textContent = text || "";
+			el.className = "adm-msg" + (kind ? " is-" + kind : "");
+		}
+
+		/* ---------- 分区切换 ---------- */
+		function showTab(name) {
+			document.querySelectorAll(".adm-tabs button").forEach(function (b) {
+				var on = b.dataset.tab === name;
+				b.classList.toggle("is-on", on);
+				b.setAttribute("aria-selected", on ? "true" : "false");
+			});
+			document.querySelectorAll(".adm-panel").forEach(function (p) {
+				var on = p.id === "panel-" + name;
+				p.hidden = !on;
+				p.classList.toggle("is-on", on);
+			});
+			if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+		}
+
+		document.querySelectorAll(".adm-tabs button").forEach(function (b) {
+			b.addEventListener("click", function () {
+				showTab(b.dataset.tab);
+			});
+		});
+
+		/* ---------- 导航编辑 ---------- */
+		function emptyItem() {
+			return { title: "", url: "", desc: "" };
+		}
+
+		function renderLinks() {
+			var box = $("links-list");
+			var total = 0;
+			box.innerHTML = "";
+			if (!state.groups.length) {
+				box.innerHTML = '<p class="adm-empty">还没有分组。点右上角「+ 分组」开始。</p>';
+				$("links-stat").textContent = "";
+				return;
+			}
+			state.groups.forEach(function (g, gi) {
+				total += g.items.length;
+				var card = document.createElement("article");
+				card.className = "adm-group";
+
+				var top = document.createElement("div");
+				top.className = "adm-group__top";
+				top.appendChild(input(g.name, "分组名", "name", gi, -1));
+				top.appendChild(input(g.desc, "一句话说明（可空）", "desc", gi, -1));
+				top.appendChild(xBtn("删除分组", gi, -1));
+				card.appendChild(top);
+
+				var items = document.createElement("div");
+				items.className = "adm-items";
+				g.items.forEach(function (it, ii) {
+					var row = document.createElement("div");
+					row.className = "adm-item";
+					row.appendChild(input(it.title, "名称", "title", gi, ii));
+					row.appendChild(input(it.url, "https://…", "url", gi, ii));
+					row.appendChild(input(it.desc, "说明（可空）", "desc", gi, ii));
+					row.appendChild(xBtn("删除链接", gi, ii));
+					items.appendChild(row);
+				});
+				card.appendChild(items);
+
+				var add = document.createElement("button");
+				add.type = "button";
+				add.className = "adm-add";
+				add.textContent = "+ 链接";
+				add.addEventListener("click", function () {
+					g.items.push(emptyItem());
+					renderLinks();
+				});
+				card.appendChild(add);
+				box.appendChild(card);
+			});
+			$("links-stat").textContent = state.groups.length + " 个分组 · " + total + " 条链接";
+		}
+
+		function input(value, placeholder, key, gi, ii) {
+			var el = document.createElement("input");
+			el.type = "text";
+			el.value = value || "";
+			el.placeholder = placeholder;
+			el.spellcheck = false;
+			el.dataset.g = gi;
+			el.dataset.i = ii;
+			el.dataset.k = key;
+			return el;
+		}
+
+		function xBtn(label, gi, ii) {
+			var b = document.createElement("button");
+			b.type = "button";
+			b.className = "adm-x";
+			b.textContent = "×";
+			b.title = label;
+			b.setAttribute("aria-label", label);
+			b.addEventListener("click", function () {
+				if (ii < 0) state.groups.splice(gi, 1);
+				else state.groups[gi].items.splice(ii, 1);
+				renderLinks();
+			});
+			return b;
+		}
+
+		// 输入只改状态、不重绘，免得每敲一个字就丢焦点
+		$("links-list").addEventListener("input", function (e) {
+			var el = e.target;
+			if (!(el instanceof HTMLInputElement) || el.dataset.g === undefined) return;
+			var gi = Number(el.dataset.g);
+			var ii = Number(el.dataset.i);
+			var key = el.dataset.k;
+			if (ii < 0) state.groups[gi][key] = el.value;
+			else state.groups[gi].items[ii][key] = el.value;
+		});
+
+		$("links-add").addEventListener("click", function () {
+			state.groups.push({ name: "新分组", desc: "", items: [emptyItem()] });
+			renderLinks();
+		});
+
+		var saveBtn = $("links-save");
+		saveBtn.addEventListener("click", function () {
+			saveBtn.disabled = true;
+			saveBtn.textContent = "保存中…";
+			fetch(API + "/links", {
+				method: "PUT",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ rev: state.rev, groups: state.groups }),
+			})
+				.then(json)
+				.then(function (data) {
+					state.rev = data.rev;
+					state.groups = data.groups;
+					renderLinks();
+					say($("links-msg"), "已保存", "ok");
+				})
+				.catch(function (err) {
+					say($("links-msg"), err.message, "err");
+				})
+				.finally(function () {
+					saveBtn.disabled = false;
+					saveBtn.textContent = "保存";
+				});
+		});
+
+		function loadLinks() {
+			return fetch(API + "/links", { headers: { accept: "application/json" } })
+				.then(json)
+				.then(function (data) {
+					state.rev = data.rev || 0;
+					state.groups = data.groups || [];
+					renderLinks();
+				})
+				.catch(function (err) {
+					say($("links-msg"), "读不到导航数据：" + err.message, "err");
+				});
+		}
+
+		/* ---------- 用户 ---------- */
+		function renderUsers(users) {
+			var box = $("users-list");
+			box.innerHTML = "";
+			$("users-stat").textContent = users.length + " 个账号";
+			users.forEach(function (u) {
+				var row = document.createElement("div");
+				row.className = "adm-user";
+
+				var ava = document.createElement("span");
+				ava.className = "adm-user__ava";
+				if (u.avatar) {
+					var face = document.createElement("img");
+					face.src = u.avatar;
+					face.alt = "";
+					ava.appendChild(face);
+				} else {
+					ava.textContent = (u.nick || u.user).slice(0, 1);
+				}
+
+				var name = document.createElement("span");
+				name.className = "adm-user__name";
+				name.textContent = u.nick || u.user;
+				if (u.nick && u.nick !== u.user) name.title = "@" + u.user;
+
+				var role = document.createElement("span");
+				role.className = "adm-user__role" + (u.role === "admin" ? " is-admin" : "");
+				role.textContent = u.role === "admin" ? "管理员" : "普通用户";
+
+				var when = document.createElement("span");
+				when.className = "adm-user__when";
+				when.textContent = (u.createdAt || "").slice(0, 10);
+
+				var del = document.createElement("button");
+				del.type = "button";
+				del.className = "adm-x";
+				del.textContent = "×";
+				del.title = "删除 " + u.user;
+				del.setAttribute("aria-label", "删除 " + u.user);
+				del.addEventListener("click", function () {
+					if (!confirm("删掉账号「" + u.user + "」？他会在下次请求时掉线。")) return;
+					fetch(API + "/users/" + u.id, { method: "DELETE" })
+						.then(json)
+						.then(function () {
+							loadUsers();
+						})
+						.catch(function (err) {
+							$("users-stat").textContent = err.message;
+						});
+				});
+
+				row.appendChild(ava);
+				row.appendChild(name);
+				row.appendChild(role);
+				row.appendChild(when);
+				row.appendChild(del);
+				box.appendChild(row);
+			});
+		}
+
+		function loadUsers() {
+			fetch(API + "/users", { headers: { accept: "application/json" } })
+				.then(json)
+				.then(function (data) {
+					renderUsers(data.users || []);
+				})
+				.catch(function (err) {
+					$("users-stat").textContent = err.message;
+				});
+		}
+
+		/* ---------- 相册 ---------- */
+		var albumGrid = $("album-grid");
+		var albumMsg = $("album-msg");
+		var albumName = $("album-name");
+		var albumQueue = [];
+		var albumBusy = false;
+
+		// 主页日夜背景：改一张就整份 PUT 回去，串行排队，连着点也不会互相盖掉
+		var themeChain = Promise.resolve();
+
+		function sayTheme() {
+			$("theme-stat").textContent =
+				"☀ " + state.theme.day.length + " · ☾ " + state.theme.night.length;
+		}
+
+		function saveTheme() {
+			themeChain = themeChain.then(function () {
+				return fetch(API + "/theme", {
+					method: "PUT",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(state.theme),
+				})
+					.then(json)
+					.then(function (data) {
+						state.theme = { day: data.day || [], night: data.night || [] };
+						sayTheme();
+					})
+					.catch(function (err) {
+						say(albumMsg, "背景没存上：" + err.message, "err");
+					});
+			});
+		}
+
+		function loadTheme() {
+			return fetch(API + "/theme", { headers: { accept: "application/json" } })
+				.then(json)
+				.then(function (data) {
+					state.theme = { day: data.day || [], night: data.night || [] };
+					sayTheme();
+				})
+				.catch(function () {
+					$("theme-stat").textContent = "背景读不到";
+				});
+		}
+
+		function tagBtn(img, key) {
+			var on = state.theme[key].indexOf(img.id) >= 0;
+			var b = document.createElement("button");
+			b.type = "button";
+			b.className = "adm-tag" + (on ? " is-on" : "");
+			b.textContent = key === "day" ? "☀" : "☾";
+			b.title = (key === "day" ? "白天" : "夜间") + "背景";
+			b.setAttribute("aria-pressed", on ? "true" : "false");
+			b.addEventListener("click", function () {
+				var list = state.theme[key];
+				var at = list.indexOf(img.id);
+				if (at >= 0) list.splice(at, 1);
+				else list.push(img.id);
+				b.classList.toggle("is-on", at < 0);
+				b.setAttribute("aria-pressed", at < 0 ? "true" : "false");
+				sayTheme();
+				saveTheme();
+			});
+			return b;
+		}
+
+		/* 照片墙：手写文字 + 一排照片；改一处就整份 PUT 回去，串行排队 */
+		var wallChain = Promise.resolve();
+		var wallList = $("wall-list");
+		var wallMsg = $("wall-msg");
+
+		function sayWall() {
+			$("wall-stat").textContent = state.wall.items.length + " 张";
+		}
+
+		function saveWall() {
+			wallChain = wallChain.then(function () {
+				return fetch(API + "/wall", {
+					method: "PUT",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(state.wall),
+				})
+					.then(json)
+					.then(function (data) {
+						state.wall = {
+							note: data.note || "",
+							sign: data.sign || "",
+							items: data.items || [],
+						};
+						sayWall();
+						renderWallList();
+					})
+					.catch(function (err) {
+						say(wallMsg, "照片墙没存上：" + err.message, "err");
+					});
+			});
+		}
+
+		function loadWall() {
+			return fetch(API + "/wall", { headers: { accept: "application/json" } })
+				.then(json)
+				.then(function (data) {
+					state.wall = {
+						note: data.note || "",
+						sign: data.sign || "",
+						items: data.items || [],
+					};
+					$("wall-note").value = state.wall.note;
+					$("wall-sign").value = state.wall.sign;
+					sayWall();
+					renderWallList();
+				})
+				.catch(function () {
+					$("wall-stat").textContent = "读不到";
+				});
+		}
+
+		function renderWallList() {
+			wallList.innerHTML = "";
+			if (!state.wall.items.length) {
+				var empty = document.createElement("p");
+				empty.className = "adm-wall-empty";
+				empty.textContent = "墙上还没有图，去上面相册里点 📌。";
+				wallList.appendChild(empty);
+				return;
+			}
+			state.wall.items.forEach(function (item, index) {
+				var row = document.createElement("div");
+				row.className = "adm-wall-row";
+
+				var isText = typeof item.text === "string";
+				var head;
+				if (isText) {
+					head = document.createElement("span");
+					head.className = "mark";
+					head.textContent = "便";
+				} else {
+					head = document.createElement("img");
+					head.src = API + "/images/" + item.image + "?size=thumb";
+					head.alt = "";
+					head.loading = "lazy";
+				}
+
+				var cap = document.createElement("input");
+				cap.type = "text";
+				cap.maxLength = isText ? 60 : 40;
+				cap.value = isText ? item.text || "" : item.caption || "";
+				cap.placeholder = isText
+					? "便签上的话（写完自动保存，留空就删掉）"
+					: "这张的说明（可空）";
+				cap.addEventListener("change", function () {
+					var value = cap.value.trim();
+					if (isText) {
+						if (value) item.text = value;
+						else state.wall.items.splice(index, 1);
+					} else {
+						item.caption = value;
+					}
+					saveWall();
+				});
+
+				var up = document.createElement("button");
+				up.type = "button";
+				up.textContent = "↑";
+				up.title = "往前挪";
+				up.addEventListener("click", function () {
+					if (index === 0) return;
+					state.wall.items.splice(index - 1, 0, state.wall.items.splice(index, 1)[0]);
+					saveWall();
+				});
+
+				var down = document.createElement("button");
+				down.type = "button";
+				down.textContent = "↓";
+				down.title = "往后挪";
+				down.addEventListener("click", function () {
+					if (index === state.wall.items.length - 1) return;
+					state.wall.items.splice(index + 1, 0, state.wall.items.splice(index, 1)[0]);
+					saveWall();
+				});
+
+				var del = document.createElement("button");
+				del.type = "button";
+				del.textContent = "×";
+				del.title = "从墙上拿掉";
+				del.addEventListener("click", function () {
+					state.wall.items.splice(index, 1);
+					saveWall();
+				});
+
+				row.appendChild(head);
+				row.appendChild(cap);
+				row.appendChild(up);
+				row.appendChild(down);
+				row.appendChild(del);
+				wallList.appendChild(row);
+			});
+		}
+
+		function wallBtn(img) {
+			var on = state.wall.items.some(function (it) {
+				return it.image === img.id;
+			});
+			var b = document.createElement("button");
+			b.type = "button";
+			b.className = "adm-tag" + (on ? " is-on" : "");
+			b.textContent = "📌";
+			b.title = on ? "从主页照片墙拿掉" : "贴到主页照片墙";
+			b.setAttribute("aria-pressed", on ? "true" : "false");
+			b.addEventListener("click", function () {
+				var at = -1;
+				state.wall.items.forEach(function (it, i) {
+					if (it.image === img.id) at = i;
+				});
+				if (at >= 0) state.wall.items.splice(at, 1);
+				else state.wall.items.push({ image: img.id, caption: "" });
+				b.classList.toggle("is-on", at < 0);
+				b.setAttribute("aria-pressed", at < 0 ? "true" : "false");
+				sayWall();
+				saveWall();
+			});
+			return b;
+		}
+
+		function renderAlbum(images) {
+			albumGrid.innerHTML = "";
+			images.forEach(function (img) {
+				var card = document.createElement("div");
+				card.className = "adm-card";
+				var el = document.createElement("img");
+				el.src = API + "/images/" + img.id + "?size=thumb";
+				el.alt = img.name;
+				el.loading = "lazy";
+				var bar = document.createElement("footer");
+				var name = document.createElement("span");
+				name.textContent = img.name + (img.album ? " · " + img.album : "");
+				var del = document.createElement("button");
+				del.type = "button";
+				del.className = "adm-x";
+				del.textContent = "×";
+				del.title = "删除";
+				del.setAttribute("aria-label", "删除 " + img.name);
+				del.addEventListener("click", function () {
+					if (!confirm("删掉「" + img.name + "」？")) return;
+					fetch(API + "/images/" + img.id, { method: "DELETE" })
+						.then(function (r) {
+							if (!r.ok) throw new Error("删除失败");
+							card.remove();
+							countAlbum();
+						})
+						.catch(function (err) {
+							say(albumMsg, err.message, "err");
+						});
+				});
+				bar.appendChild(name);
+				bar.appendChild(tagBtn(img, "day"));
+				bar.appendChild(tagBtn(img, "night"));
+				bar.appendChild(wallBtn(img));
+				bar.appendChild(del);
+				card.appendChild(el);
+				card.appendChild(bar);
+				albumGrid.appendChild(card);
+			});
+		}
+
+		$("wall-add-note").addEventListener("click", function () {
+			state.wall.items.push({ text: "" });
+			renderWallList();
+			var inputs = wallList.querySelectorAll(".adm-wall-row input");
+			if (inputs.length) inputs[inputs.length - 1].focus();
+		});
+
+		$("wall-note").addEventListener("change", function () {
+			state.wall.note = $("wall-note").value.trim();
+			saveWall();
+		});
+		$("wall-sign").addEventListener("change", function () {
+			state.wall.sign = $("wall-sign").value.trim();
+			saveWall();
+		});
+
+		function countAlbum() {
+			var n = albumGrid.querySelectorAll(".adm-card").length;
+			$("album-stat").textContent = n + " 张";
+		}
+
+		function loadAlbum() {
+			fetch(API + "/images?limit=300")
+				.then(json)
+				.then(function (data) {
+					renderAlbum(data.images || []);
+					countAlbum();
+				})
+				.catch(function (err) {
+					say(albumMsg, "取列表失败：" + err.message, "err");
+				});
+		}
+
+		function pushFiles(files) {
+			Array.prototype.forEach.call(files, function (f) {
+				albumQueue.push(f);
+			});
+			if (!albumBusy) {
+				albumBusy = true;
+				nextUpload();
+			}
+		}
+
+		function nextUpload() {
+			var file = albumQueue.shift();
+			if (!file) {
+				albumBusy = false;
+				say(albumMsg, "传完了", "ok");
+				loadAlbum();
+				return;
+			}
+			if (!/^image\//.test(file.type)) {
+				say(albumMsg, "跳过非图片：" + file.name, "err");
+				nextUpload();
+				return;
+			}
+			say(albumMsg, "正在传 " + file.name + "…");
+			var q =
+				"?name=" +
+				encodeURIComponent(file.name) +
+				"&album=" +
+				encodeURIComponent((albumName.value || "").trim());
+			fetch(API + "/images" + q, {
+				method: "POST",
+				headers: { "content-type": file.type },
+				body: file,
+			})
+				.then(function (r) {
+					if (!r.ok) return json(r).then(function () { throw new Error("上传失败"); });
+				})
+				.then(function () {
+					nextUpload();
+				})
+				.catch(function (err) {
+					say(albumMsg, err.message + "：" + file.name, "err");
+					nextUpload();
+				});
+		}
+
+		$("album-file").addEventListener("change", function (e) {
+			pushFiles(e.target.files);
+			e.target.value = "";
+		});
+
+		var drop = $("album-drop");
+		["dragenter", "dragover"].forEach(function (t) {
+			drop.addEventListener(t, function (e) {
+				e.preventDefault();
+				drop.classList.add("is-over");
+			});
+		});
+		["dragleave", "drop"].forEach(function (t) {
+			drop.addEventListener(t, function (e) {
+				e.preventDefault();
+				drop.classList.remove("is-over");
+			});
+		});
+		drop.addEventListener("drop", function (e) {
+			if (e.dataTransfer && e.dataTransfer.files.length) pushFiles(e.dataTransfer.files);
+		});
+
+		/* ---------- 账号 ---------- */
+		$("account-form").addEventListener("submit", function (e) {
+			e.preventDefault();
+			var body = {
+				username: $("acc-user").value.trim(),
+				currentPassword: $("acc-old").value,
+				newPassword: $("acc-new").value,
+			};
+			if (body.newPassword && body.newPassword.length < 8) {
+				say($("account-msg"), "新密码至少 8 位", "err");
+				return;
+			}
+			say($("account-msg"), "保存中…");
+			fetch(API + "/account", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify(body),
+			})
+				.then(json)
+				.then(function (data) {
+					$("acc-old").value = "";
+					$("acc-new").value = "";
+					$("adm-who").textContent = data.username;
+					$("acc-user").value = data.username;
+					say($("account-msg"), "已保存", "ok");
+				})
+				.catch(function (err) {
+					say($("account-msg"), err.message, "err");
+				});
+		});
+
+		/* ---------- 启动 ---------- */
+		$("adm-logout").addEventListener("click", function () {
+			fetch(API + "/logout", { method: "POST" }).then(function () {
+				location.replace("/");
+			});
+		});
+
+		fetch(API + "/session", { headers: { accept: "application/json" } })
+			.then(json)
+			.then(function (s) {
+				if (!s.authed) {
+					location.replace(loginUrl);
+					return;
+				}
+				if (s.role !== "admin") {
+					location.replace("/account");
+					return;
+				}
+				$("adm-who").textContent = s.username || "";
+				$("acc-user").value = s.username || "";
+				var tab = (location.hash || "#links").slice(1);
+				showTab(["links", "album", "users", "account"].indexOf(tab) >= 0 ? tab : "links");
+				loadLinks();
+				// 先拿到日夜背景那两批，相册卡片才知道该点亮哪个 ☀ / ☾
+				loadTheme().then(loadAlbum);
+				loadWall();
+				loadUsers();
+			})
+			.catch(function () {
+				location.replace(loginUrl);
+			});
+	})();
+</script>

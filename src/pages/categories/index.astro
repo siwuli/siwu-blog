@@ -1,0 +1,68 @@
+---
+/**
+ * 分类索引：一个分类一行，名字和篇数之间用点线引过去，下面一行是最近写的那篇。
+ * 不做卡片网格 —— 每个分类的封面都是同一张占位图，格子再多也只是重复。
+ */
+import PageMasthead from "@/components/common/PageMasthead.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getCategoryList, getSortedPostsList } from "@/utils/content-utils";
+
+const categories = await getCategoryList();
+const posts = (await getSortedPostsList())
+	.slice()
+	.sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
+
+const latestOf = (name: string) => {
+	const hit = posts.find((p) => (p.data.category || "").trim() === name);
+	if (!hit) return null;
+	const d = hit.data.published;
+	return {
+		title: hit.data.title,
+		date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+	};
+};
+
+const rows = categories.map((category) => ({
+	...category,
+	latest: latestOf(category.name),
+}));
+
+const totalPosts = categories.reduce((sum, cat) => sum + cat.count, 0);
+---
+
+<MainGridLayout title={i18n(I18nKey.categories)}>
+  <div class="siwu-sheet siwu-sheet--list">
+    <PageMasthead
+      title={i18n(I18nKey.categories)}
+      desc={`${rows.length} 个分类，${totalPosts} 篇。每个分类里置顶的排最前。`}
+    />
+
+    {rows.length > 0 ? (
+      <ol class="siwu-cats">
+        {rows.map((category) => (
+          <li class="siwu-cats__item">
+            <a class="siwu-cats__link" href={category.url}>
+              <span class="siwu-cats__head">
+                <span class="siwu-cats__name">{category.name}</span>
+                <span class="siwu-cats__leader" aria-hidden="true" />
+                <span class="siwu-cats__count">
+                  {category.count} {i18n(I18nKey.postsCount)}
+                </span>
+              </span>
+              {category.latest && (
+                <span class="siwu-cats__latest">
+                  <time datetime={category.latest.date}>{category.latest.date}</time>
+                  {category.latest.title}
+                </span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p class="siwu-empty">{i18n(I18nKey.noData)}</p>
+    )}
+  </div>
+</MainGridLayout>

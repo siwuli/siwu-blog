@@ -1,0 +1,17 @@
+---
+import PageMasthead from "@/components/common/PageMasthead.astro";
+import ArchivePanel from "@components/controls/ArchivePanel.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+---
+
+<MainGridLayout title={i18n(I18nKey.archive)}>
+  <div class="siwu-sheet siwu-sheet--list">
+    <PageMasthead
+      title={i18n(I18nKey.archive)}
+      desc="所有写过的东西，一年一组，越往下越旧。"
+    />
+    <ArchivePanel />
+  </div>
+</MainGridLayout>

@@ -1,0 +1,35 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/pages/common.css";
+
+// 这个页面的图不打包，全部运行时从 /api 取（后台传一张，这里就多一张）
+const title = "相册";
+const description = "随手拍的、随手存的。图在服务器上，传完就出现。";
+---
+
+<MainGridLayout title={title} description={description}>
+  <div class="page-shell">
+    <div class="card-base px-9 py-6 mb-4 w-full">
+      <div class="page-heading">
+        <div class="page-icon" aria-hidden="true"><Icon name="material-symbols:photo-library" /></div>
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-base px-4 py-4 w-full" id="album-app">
+      <div class="siwu-album-filters" id="album-filters"></div>
+      <div class="siwu-album-grid" id="album-grid"></div>
+      <p class="siwu-album-status" id="album-status">正在取图…</p>
+    </div>
+  </div>
+
+  <dialog class="siwu-lightbox" id="album-lightbox">
+    <button type="button" class="siwu-lightbox__close" data-close aria-label="关闭">×</button>
+    <img id="album-lightbox-img" alt="" />
+    <p id="album-lightbox-cap"></p>
+  </dialog>
+</MainGridLayout>

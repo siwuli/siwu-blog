@@ -1,0 +1,27 @@
+---
+/**
+ * 两栏对照：左边是原来，右边是现在。
+ * 用法：<Compare left={{ title: "改之前", items: ["…"] }} right={{ title: "现在", items: ["…"] }} />
+ */
+interface Props {
+	left: { title: string; items: string[] };
+	right: { title: string; items: string[] };
+}
+
+const { left, right } = Astro.props;
+---
+
+<div class="mdx-compare">
+  <div class="mdx-compare__col">
+    <p class="mdx-compare__label">{left.title}</p>
+    <ul>
+      {left.items.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+  <div class="mdx-compare__col mdx-compare__col--now">
+    <p class="mdx-compare__label">{right.title}</p>
+    <ul>
+      {right.items.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+</div>

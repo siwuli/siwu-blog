@@ -1,0 +1,26 @@
+---
+// 给当前页那一项打上 data-active（siwu.css 靠它画那颗半透明白药丸）。
+// 挂在 Layout 里、Swup 容器外，换页时不会跟着被替换掉。
+---
+
+<script is:inline>
+	(function () {
+		function markActive() {
+			const items = document.querySelector("#navbar .siwu-nav-items");
+			if (!items) return;
+			const norm = (p) => p.replace(/\/+$/, "") || "/";
+			const here = norm(location.pathname);
+			items.querySelectorAll("[data-dropdown]").forEach((dd) => {
+				const match = Array.from(dd.querySelectorAll("a[href]")).some(
+					(a) => norm(new URL(a.href, location.origin).pathname) === here,
+				);
+				if (match) dd.setAttribute("data-active", "true");
+				else dd.removeAttribute("data-active");
+			});
+		}
+
+		markActive();
+		document.addEventListener("astro:page-load", markActive);
+		document.addEventListener("swup:page:view", markActive);
+	})();
+</script>

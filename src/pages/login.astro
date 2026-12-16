@@ -1,0 +1,198 @@
+---
+import "@/styles/pages/auth.css";
+import ThemeWallpaper from "@/components/features/ThemeWallpaper.astro";
+import Layout from "@/layouts/Layout.astro";
+
+// 登录 / 注册 同一张卡片：普通账号注册完就是普通用户，管理员账号进控制台
+const next = Astro.url.searchParams.get("next") || "";
+---
+
+<Layout title="登录">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+
+  <main class="siwu-auth">
+    <div id="wallpaper-wrapper" class="siwu-auth__wall" aria-hidden="true"></div>
+    <ThemeWallpaper />
+    <div class="siwu-auth__glow" aria-hidden="true"></div>
+
+    <section class="siwu-auth__card">
+      <a class="siwu-auth__brand" href="/">
+        <img class="siwu-auth__avatar" src="/favicon/siwu-plane.svg" alt="" />
+        <span>SIWU</span>
+        <small>成员入口</small>
+      </a>
+
+      <h1 id="auth-title">登录</h1>
+      <p class="siwu-auth__hint" id="auth-hint">有账号就登录，没有就注册一个。管理员进的是控制台。</p>
+
+      <div class="siwu-auth__tabs" role="tablist" aria-label="登录或注册">
+        <button type="button" role="tab" id="tab-login" data-mode="login" aria-selected="true">登录</button>
+        <button type="button" role="tab" id="tab-register" data-mode="register" aria-selected="false">注册</button>
+      </div>
+
+      <form id="siwu-login-form" class="siwu-auth__form" novalidate>
+        <label class="siwu-auth__field">
+          <span>账号</span>
+          <input id="login-user" name="username" type="text" autocomplete="username" spellcheck="false" required />
+        </label>
+        <label class="siwu-auth__field">
+          <span>密码</span>
+          <input id="login-pass" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="siwu-auth__msg" id="login-msg" role="status" aria-live="polite"></p>
+        <button type="submit" class="siwu-auth__submit" id="login-submit">进入</button>
+      </form>
+
+      <form id="siwu-register-form" class="siwu-auth__form" hidden novalidate>
+        <label class="siwu-auth__field">
+          <span>账号</span>
+          <input id="reg-user" name="username" type="text" autocomplete="username" spellcheck="false" placeholder="3–24 位，字母数字下划线" required />
+        </label>
+        <label class="siwu-auth__field">
+          <span>密码</span>
+          <input id="reg-pass" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位" required />
+        </label>
+        <label class="siwu-auth__field">
+          <span>再输一次</span>
+          <input id="reg-pass2" name="password2" type="password" autocomplete="new-password" required />
+        </label>
+        <p class="siwu-auth__msg" id="reg-msg" role="status" aria-live="polite"></p>
+        <button type="submit" class="siwu-auth__submit" id="reg-submit">注册并登录</button>
+      </form>
+
+      <p class="siwu-auth__foot"><a href="/">← 回到站点首页</a></p>
+    </section>
+  </main>
+</Layout>
+
+<script is:inline>
+	(function () {
+		var API = "/api/siwu";
+		var params = new URLSearchParams(location.search);
+		var next = params.get("next") || "";
+		// 只允许站内跳转
+		if (!/^\/(?!\/)/.test(next)) next = "";
+
+		var title = document.getElementById("auth-title");
+		var hint = document.getElementById("auth-hint");
+		var tabLogin = document.getElementById("tab-login");
+		var tabRegister = document.getElementById("tab-register");
+		var loginForm = document.getElementById("siwu-login-form");
+		var regForm = document.getElementById("siwu-register-form");
+
+		function mode(which) {
+			var isLogin = which === "login";
+			loginForm.hidden = !isLogin;
+			regForm.hidden = isLogin;
+			tabLogin.setAttribute("aria-selected", isLogin ? "true" : "false");
+			tabRegister.setAttribute("aria-selected", isLogin ? "false" : "true");
+			title.textContent = isLogin ? "登录" : "注册";
+			hint.textContent = isLogin
+				? "有账号就登录，没有就注册一个。管理员进的是控制台。"
+				: "注册完直接登录。管理员账号不在这里注册。";
+			(isLogin ? document.getElementById("login-user") : document.getElementById("reg-user")).focus();
+		}
+
+		tabLogin.addEventListener("click", function () {
+			mode("login");
+		});
+		tabRegister.addEventListener("click", function () {
+			mode("register");
+		});
+
+		function say(el, text, ok) {
+			if (!el) return;
+			el.textContent = text || "";
+			el.className = "siwu-auth__msg" + (ok ? " is-ok" : "");
+		}
+
+		// 已经登录过就不用再登
+		fetch(API + "/session", { headers: { accept: "application/json" } })
+			.then(function (r) { return r.json(); })
+			.then(function (s) {
+				if (!s || !s.authed) return;
+				location.replace(next || (s.role === "admin" ? "/admin" : "/"));
+			})
+			.catch(function () {});
+
+		function submit(form, button, msgEl, url, payload, fallback) {
+			form.addEventListener("submit", function (e) {
+				e.preventDefault();
+				say(msgEl, "");
+				var data = payload();
+				if (!data) return;
+				button.disabled = true;
+				var label = button.textContent;
+				button.textContent = "请稍候…";
+				fetch(API + url, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(data),
+				})
+					.then(function (r) {
+						return r.json().then(function (b) { return { ok: r.ok, body: b }; });
+					})
+					.then(function (res) {
+						if (!res.ok) {
+							say(msgEl, res.body.error || "没成功，再试一次");
+							return;
+						}
+						location.replace(next || (res.body.role === "admin" ? "/admin" : fallback));
+					})
+					.catch(function () {
+						say(msgEl, "连不上后端");
+					})
+					.finally(function () {
+						button.disabled = false;
+						button.textContent = label;
+					});
+			});
+		}
+
+		submit(
+			loginForm,
+			document.getElementById("login-submit"),
+			document.getElementById("login-msg"),
+			"/login",
+			function () {
+				var user = document.getElementById("login-user").value.trim();
+				var pass = document.getElementById("login-pass").value;
+				if (!user || !pass) {
+					say(document.getElementById("login-msg"), "账号和密码都要填");
+					return null;
+				}
+				return { username: user, password: pass };
+			},
+			"/",
+		);
+
+		submit(
+			regForm,
+			document.getElementById("reg-submit"),
+			document.getElementById("reg-msg"),
+			"/register",
+			function () {
+				var msg = document.getElementById("reg-msg");
+				var user = document.getElementById("reg-user").value.trim();
+				var pass = document.getElementById("reg-pass").value;
+				var pass2 = document.getElementById("reg-pass2").value;
+				if (!user) {
+					say(msg, "账号不能空");
+					return null;
+				}
+				if (pass.length < 8) {
+					say(msg, "密码至少 8 位");
+					return null;
+				}
+				if (pass !== pass2) {
+					say(msg, "两次密码不一样");
+					return null;
+				}
+				return { username: user, password: pass };
+			},
+			"/",
+		);
+
+		if (params.get("mode") === "register") mode("register");
+	})();
+</script>
