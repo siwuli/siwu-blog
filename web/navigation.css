@@ -118,3 +118,16 @@ body>main{margin-top:24px}
 .profile{max-width:265px}.timeline b{font-size:16px}
 .gallery button{padding:3px}
 }
+
+/* Display lettering and controls stay still during a drag. */
+:where(header,.hero,#intro,#bio,#film,#journal,#sound,#desk,#letter,#stops,#flight,.airType,.kicker,.heading,.listNav,.chips,.pill,.toc,.stamp,.endmark,.siblings,.entry .jump,button,[role="button"],[role="tab"]){
+  -webkit-user-select:none;
+  user-select:none;
+}
+:where(input:not([type="button"]):not([type="submit"]),textarea,[contenteditable="true"],[contenteditable=""],.prose,pre,code,#copyMail,a[href^="mailto:"]){
+  -webkit-user-select:text;
+  user-select:text;
+}
+.hero img,.hero svg,.journeySection img,#film img{
+  -webkit-user-drag:none;
+}

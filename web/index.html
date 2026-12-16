@@ -204,7 +204,7 @@ button:active{scale:.98}
 #film{height:auto}.pin{height:auto;position:relative;gap:30px}#strip{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:15px}.print{position:relative;inset:auto;translate:none;width:100%;transform:none!important}.meter{display:none}
 }
 </style><style>html:has(dialog[open]) :is(#ring,#nib){display:none}html.pen body dialog input{cursor:text!important}.focus #comet{display:none}#flight{z-index:13}</style><div id="intro" aria-label="加载中"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg><b>SIWU</b><span></span></div><canvas id="dust"></canvas><img id="scene" alt=""><div class="veil"></div>
-<div class="wrap"><link rel="stylesheet" href="/navigation.css"><style>:root{--paper:#fff9f0;--navy:#203851;--sun:#ff735a}
+<div class="wrap"><link rel="stylesheet" href="/navigation.css?v=20261213"><style>:root{--paper:#fff9f0;--navy:#203851;--sun:#ff735a}
 .wrap{overflow:clip}
 #intro b{font-size:clamp(42px,5vw,86px)}
 #intro svg{width:50px;height:50px;margin-bottom:12px;color:#f66951;animation:flipIcon .74s infinite alternate}
@@ -354,7 +354,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
  .wayline,.folio{display:none}
 }
 @media(pointer:coarse){.folio{display:none}}
-#journal .lab{font-size:14px;display:block;width:fit-content;margin-top:25px;color:#ffb6a2;border-bottom:1px solid #ffb6a260;padding:5px 0;letter-spacing:.03em}.hero .walltools{z-index:2}#stops{flex-direction:column!important}body #letter{position:relative}.envelope .address a{font-size:clamp(15px,1vw,20px)}#sound #seek{cursor:pointer}.deck button{filter:none!important}
+.hero .walltools{z-index:2}#stops{flex-direction:column!important}body #letter{position:relative}.envelope .address a{font-size:clamp(15px,1vw,20px)}#sound #seek{cursor:pointer}.deck button{filter:none!important}
 </style><header>
 <a class="brand" href="./"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a>
 <nav><a href="./">首页</a><a href="/blog/">文章</a><a href="/album/">相册</a><a href="/booknav/">导航</a><a href="/about/">关于</a></nav>
@@ -383,7 +383,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 </section>
 <section id="journal" class="journeySection">
  <div class="filmHead"><div><small>02　/　JOURNAL</small><h3>最近写的 <i>Stories</i></h3></div><a href="/blog/">全部文章 ↗</a></div>
- <div id="posts"></div><a class="lab" href="/posts/reading-lab/">阅读实验室　·　Markdown 与 MDX 组件演示 ↗</a>
+ <div id="posts"></div>
  <div class="folio" aria-hidden="true"><img alt=""><span></span></div>
 </section>
 <section id="film">
@@ -442,7 +442,7 @@ arrow:'M3 12h17m-6-6 6 6-6 6',up:'M5 19 19 5M6 5h13v13',mail:'M3 5h18v14H3ZM3 6l
 shuffle:'M3 6h3c4 0 8 12 12 12h3m-3-3 3 3-3 3M3 18h3l3-3m6-7 2-2h4l-3-3m3 3-3 3',pen:'M3 21l2-6L17 3q1-1 3 1t1 3L9 19ZM14 6l4 4M14 21h7',pic:'M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M15 8h1v1h-1Z',music:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',play:'M7 4l13 8-13 8Z',pause:'M8 5v14M16 5v14',prev:'M4 9a9 9 0 1 1 0 7M4 4v5h5M9 12v3m4-3h2v3h-2Z',next:'M20 9a9 9 0 1 0 0 7M20 4v5h-5M9 12v3m4-3h2v3h-2Z'}
 function icon(k){return '<svg viewBox="0 0 24 24" style="display:block"><path d="'+icons[k]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
-const demo=false,asset=n=>'assets/'+n+'.webp',api='/api/siwu/',photo=(id,size='thumb')=>api+'images/'+id+'?size='+size
+const api='/api/siwu/',photo=(id,size='thumb')=>api+'images/'+id+'?size='+size
 const bg=$('#scene'),random=$('#random'),night=new Date().getHours()<6||new Date().getHours()>=18
 let pool=[],current='',thumbs=[],posts=[]
 const pick=a=>a[Math.floor(Math.random()*a.length)]
@@ -499,10 +499,7 @@ function render(el,items){
  if(!items.length)el.textContent='没有匹配的文章'
 }
 async function init(){
- if(demo){
- pool=[17,35,41,26].map(asset);change(pool[0]);thumbs=[37,19,41,29,26,35,21].map(asset)
- document.querySelectorAll('a[href^="/"]').forEach(a=>a.href='https://example.com'+a.getAttribute('href'))
- }else{
+ 
  document.body.classList.toggle('dark',night)
  const get=path=>fetch(api+path).then(r=>r.json())
  get('theme').then(({day,night:n})=>{
@@ -512,16 +509,10 @@ async function init(){
  const data=await get('images?limit=12').catch(()=>({images:[]}))
  thumbs=data.images.map(i=>photo(i.id))
  if(!thumbs.length)thumbs=['/assets/music/cover/cover.webp']
- }
  document.querySelectorAll('.stack img').forEach((img,i)=>img.src=thumbs[(4+i)%thumbs.length])
  render($('#posts'),posts.slice(0,4))
 }
 init()
-for(let i=0;i<0;i++){
- const e=document.createElement('span');e.className='star';e.textContent='✦'
- e.style.cssText='left:'+((i*37+4)%99)+'%;top:'+((i*23+9)%68)+'%;animation-delay:-'+(i*.83)+'s;font-size:'+(i%3*6+9)+'px'
- document.body.append(e)
-}
 function focusMode(on){
  document.body.classList.toggle('focus',on)
  document.querySelectorAll('header,.hero>div:first-child,.wrap>section,#stops,footer').forEach(e=>e.inert=on)
@@ -530,7 +521,7 @@ function focusMode(on){
 }
 $('#focus').onclick=()=>focusMode(!document.body.classList.contains('focus'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')focusMode(false)})
-if(!demo)fetch('/rss.xml').then(r=>r.text()).then(xml=>{
+fetch('/rss.xml').then(r=>r.text()).then(xml=>{
  const items=[...new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('item')]
  const fresh=items.map(item=>{
  const val=k=>item.querySelector(k)?.textContent||''
@@ -545,8 +536,8 @@ $('#menu').onclick=()=>$('nav').classList.toggle('open')
 $('#search').onclick=()=>{$('dialog:not(#viewer)').showModal();$('#query').value='';$('#query').oninput()}
 $('#query').oninput=()=>render($('#results'),posts.filter(p=>p.join(' ').toLowerCase().includes($('#query').value.trim().toLowerCase())))
 const song=$('#song'),play=$('#play'),seek=$('#seek')
-$('#cover').src=demo?asset('cover'):'/assets/music/cover/cover.webp'
-song.src=demo?'assets/song.mp3':'/assets/music/sample.mp3'
+$('#cover').src='/assets/music/cover/cover.webp'
+song.src='/assets/music/sample.mp3'
 play.onclick=()=>song.paused?song.play().catch(()=>$('#clock').textContent='无法播放'):song.pause()
 song.onplay=song.onpause=()=>{play.innerHTML=icon(song.paused?'play':'pause');$('.disc').style.animationPlayState=song.paused?'paused':'running'}
 song.ontimeupdate=()=>{let s=Math.floor(song.currentTime);$('#clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');seek.value=1000*song.currentTime/song.duration||0}
@@ -640,7 +631,7 @@ if(!reduced)requestAnimationFrame(frame)
 let manual=false
 $('#mode').addEventListener('click',()=>manual=true)
 function tint(){
- if(manual||demo||!bg.naturalWidth)return
+ if(manual||!bg.naturalWidth)return
  const c=document.createElement('canvas');c.width=c.height=12
  const g=c.getContext('2d')
  g.drawImage(bg,0,0,12,12)
@@ -703,7 +694,7 @@ function bookmarks(groups){
 }
 const fallback={"rev":4,"groups":[{"name":"开发","desc":"写代码时离不开的站点","items":[{"title":"GitHub","url":"https://github.com","desc":"全球最大的代码托管平台"},{"title":"MDN Web Docs","url":"https://developer.mozilla.org","desc":"最权威的 Web 技术文档"},{"title":"Astro","url":"https://astro.build","desc":"内容驱动型网站的 Web 框架"},{"title":"Svelte","url":"https://svelte.dev","desc":"把组件编译成高效原生 JS 的框架"},{"title":"Tailwind CSS","url":"https://tailwindcss.com","desc":"一个功能强大且灵活的 CSS 框架"}]},{"name":"项目","desc":"好用的开源项目","items":[{"title":"Firefly","url":"https://github.com/CuteLeaf/Firefly","desc":"清晰美观的 Astro 个人博客主题模板"}]},{"name":"设计","desc":"配色、图标与灵感来源","items":[{"title":"Iconify","url":"https://icon-sets.iconify.design","desc":"海量开源图标集合搜索"},{"title":"iconfont","url":"https://www.iconfont.cn","desc":"阿里巴巴矢量图标库"}]},{"name":"工具","desc":"顺手的在线小工具","items":[{"title":"TinyPNG","url":"https://tinypng.com","desc":"在线压缩 PNG / JPEG 图片"},{"title":"Squoosh","url":"https://squoosh.app","desc":"Google 出品的图片压缩与格式转换"},{"title":"Carbon","url":"https://carbon.now.sh","desc":"把代码片段生成漂亮的图片"}]},{"name":"资源","desc":"文档、教程与阅读","items":[{"title":"Firefly Docs","url":"https://docs-firefly.cuteleaf.cn","desc":"Firefly 主题模板文档"},{"title":"夏夜流萤","url":"https://blog.cuteleaf.cn","desc":"飞萤之火自无梦的长夜亮起"}]}]}
 bookmarks(fallback.groups)
-if(!demo)fetch(api+'links').then(r=>r.json()).then(data=>{if(data.groups?.length)bookmarks(data.groups)}).catch(()=>{})
+fetch(api+'links').then(r=>r.json()).then(data=>{if(data.groups?.length)bookmarks(data.groups)}).catch(()=>{})
 $('#homeward').onclick=()=>jump(0)
 const trail=$('#comet'),brush=trail.getContext('2d'),pen=fine&&!reduced,root=document.documentElement
 if(fine){
