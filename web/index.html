@@ -519,7 +519,7 @@ function focusMode(on){
 }
 $('#focus').onclick=()=>focusMode(!document.body.classList.contains('focus'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')focusMode(false)})
-fetch('/rss.xml?v=notes1').then(r=>r.text()).then(xml=>{
+fetch('/rss.xml?v=sections2').then(r=>r.text()).then(xml=>{
  const items=[...new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('item')]
  const fresh=items.map(item=>{
  const val=k=>item.querySelector(k)?.textContent||''
