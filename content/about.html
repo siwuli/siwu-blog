@@ -1,0 +1,31 @@
+<main id="aboutMe">
+ <aside class="profile" aria-label="十五的名片">
+  <figure class="instant">
+   <img src="/favicon/siwu-plane.svg" alt="个人头像" width="720" height="720" fetchpriority="high">
+   <figcaption><span class="script">Siwu</span><b>@SIWU</b></figcaption>
+  </figure>
+  <div class="contactStrip glass">
+   <a href="https://github.com/" data-social="github" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21v-3c-3 .8-4-1-4.6-2.3M15 21v-3.2c0-.8-.2-1.4-.7-1.9 3.2-.4 6.6-1.6 6.6-7 0-1.4-.5-2.6-1.4-3.5.2-.8.3-2-.2-3-1.2-.2-3 .9-3.8 1.4a14 14 0 0 0-7 0C7.7 3.3 6 2.2 4.7 2.4c-.5 1-.4 2.2-.2 3a5 5 0 0 0-1.4 3.5c0 5.4 3.4 6.6 6.6 7-.5.5-.7 1.1-.7 1.9"/></svg>GitHub</a>
+   <a href="https://www.bilibili.com/" data-social="bilibili" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3"/></svg>哔哩哔哩</a>
+   <a href="mailto:hello@example.com" data-social="email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>写邮件</a>
+  </div>
+ </aside>
+ <article class="letterPaper glass" aria-labelledby="letterTitle">
+  <h1 id="letterTitle">关于我<span aria-hidden="true">✦</span></h1>
+  <div class="myStory">
+   <p>这里是我的个人博客。</p>
+  </div>
+  <div class="welcome">欢迎光临，随便逛逛吧。<!-- FLIGHT --></div>
+ </article>
+</main>
+<script>
+window.siwuHomepage=fetch('/api/siwu/homepage',{cache:'no-store'}).then(r=>r.json())
+window.siwuHomepage.then(config=>{
+ for(const link of document.querySelectorAll('#aboutMe [data-social]')){
+  const key=link.dataset.social,value=config[key]
+  if(!value)continue
+  if(key==='email')link.href='mailto:'+value
+  else if(/^https:\/\//i.test(value))link.href=value
+ }
+}).catch(()=>{})
+</script>

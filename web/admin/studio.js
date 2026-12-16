@@ -549,4 +549,3 @@ function account(){
  }
 }
 init().catch(err=>{Q('#loading').hidden=false;Q('#loading').innerHTML=esc(err.message)+'　<a href="/admin/">重试</a>';Q('#studio').hidden=true})
-

@@ -1,0 +1,56 @@
+#book .prose h2:before{display:none}
+#book .prose h2{padding:0 0 .5em;border-bottom:1px solid var(--rule);display:block;line-height:1.45}
+#book .prose h2:after{display:none}
+#book .prose h2 .anchor{margin-left:.3em}
+#book .prose td{vertical-align:top}
+#book .prose th{white-space:nowrap}
+#book .prose .tableScroll{font-variant-numeric:tabular-nums}
+#book .prose a[download],#book .prose a[href$=".zip"]{font-weight:700;text-decoration:underline;text-underline-offset:.24em}
+.paperDiagram,.evidencePair,.pdfSheet,.probeChart,.rankLab{border:1px solid var(--rule);padding:1.15em 1.32em;border-radius:17px;background:var(--wash);font-size:.93em;line-height:1.7}
+.paperDiagram>div{border-left:3px solid var(--coral);padding:.22em 0 .22em 1em}
+.paperDiagram>div+div{margin-top:1.24em;border-color:#59a79e}.paperDiagram div:nth-child(3){border-color:#8297de}
+.paperDiagram b,.paperDiagram span,.paperDiagram small,.probeChart small,.evidencePair small{display:block}
+.paperDiagram small,.probeChart small,.rankLab small,.evidencePair small{font-size:.86em;color:var(--muted)}
+.paperDiagram b,.probeChart b{letter-spacing:.02em}.paperDiagram span{margin:.13em 0}
+.evidencePair{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+.evidencePair span{display:flex;gap:.42em;margin:.6em 0}
+.evidencePair i,.evidencePair em{background:var(--soft);font:600 .95em/2.5 Consolas,monospace;text-align:center;flex:1;border-radius:.55em}
+.evidencePair i,.rankLab .hit summary span:last-child{color:#126657;background:#6ccfc33b}
+.dark .evidencePair i,.dark .rankLab .hit summary span:last-child{color:#a0ecdf}
+.pdfSheet{background:#fffcf5;color:#1c3047;font:500 1em/1.4 Consolas,monospace;padding:1.7em 2em;max-width:26em;box-shadow:0 4px 6px #12224412}
+.pdfSheet b{font-size:1.25em}.pdfSheet div{display:grid;padding:1em;gap:6px;justify-items:start;border:2px dashed #eb775e;margin:1.15em 0;background:#ec795110}
+.pdfSheet small{font-size:.7em}.pdfSheet em{font-size:.78em}.pdfSheet div code{color:#8a3421!important;background:transparent!important;padding:0!important}
+.probeChart>div{display:grid;grid-template-columns:4.4em 1fr 6em;align-items:center;font-size:.92em;margin:.62em 0;gap:.45em}
+.probeChart strong{text-align:right;font-variant-numeric:tabular-nums}
+.probeChart i{position:relative;height:.78em;background:#8da4b62a;border-radius:20px}
+.probeChart i:before{content:"";display:block;width:var(--w);min-width:3px;background:var(--coral);border-radius:20px;height:100%}
+.probeChart>div:nth-of-type(-n+2) i:before{background:#52b4a9}
+#rank-lab{scroll-margin-top:90px}
+.topLab,.labOpts,.rankBody summary{display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.topLab button{background:var(--soft);border-radius:8px;font-size:1.1em;height:2em;width:2em;color:var(--accent);margin-left:5px}
+.labOpts{display:grid;grid-template-columns:1.8fr 1fr;margin:.6em 0 1em}
+.rankLab label{min-width:0;color:var(--muted);font-size:.91em}
+#book .rankLab select{appearance:auto;font:inherit;display:block;width:100%;max-width:100%;padding:.55em .5em;color:var(--ink);background:var(--raised);border:1px solid var(--rule);border-radius:8px;margin-top:.25em}
+#book .rankLab option{color:#15283c;background:white}
+.rankBody details{border:1px solid var(--rule);border-radius:10px;margin:.55em 0;overflow:hidden}
+.rankBody summary{display:grid;grid-template-columns:2em 1fr 4.4em 3.3em;padding:.7em .75em;font-size:.92em;line-height:1.45;gap:.3em}
+.rankBody details[open] summary,.rankBody summary:hover{background:var(--soft)}
+.rankBody summary span:not(:nth-child(2)){font-variant-numeric:tabular-nums;text-align:center}
+.rankBody summary span:nth-child(2):before{content:"▸ ";color:var(--accent)}
+.rankBody details[open] summary span:nth-child(2):before{content:"▾ "}
+.rankBody summary span:last-child{border-radius:7px;color:var(--muted);font-size:.86em;padding:4px 0}
+.rankBody .lost summary span:last-child{color:var(--accent);background:var(--soft)}
+.rankStatus{font-weight:700}
+.rankBody details div{padding:.8em 1em;font-size:.94em}
+@media(max-width:650px){.rankLab,.probeChart,.paperDiagram,.evidencePair{padding:13px;font-size:14px}.rankBody summary{padding:10px 5px;grid-template-columns:1.5em 1fr 3.9em 2.5em}.evidencePair{grid-template-columns:1fr}#book .prose h2{font-size:1.35em}.rankLab select{font-size:14px!important}}
+#book .tableMode,.rankLab .fullQ{display:none}
+@media(max-width:760px){
+ #book .prose .tableMode{display:block;font-size:13px;color:var(--accent);background:var(--soft);margin:1.1em 0 .45em auto;padding:6px 14px;border-radius:8px}
+ #book .prose .tableMode+.tableScroll{margin-top:0}
+ #book .prose .tableScroll.stackRows :is(table,tbody,tr){display:block;min-width:0;width:100%}
+ #book .prose .tableScroll.stackRows thead{display:none}
+ #book .prose .tableScroll.stackRows td{display:grid;grid-template-columns:32% minmax(0,1fr);align-items:start;column-gap:.8em;line-height:1.55;padding:.55em .85em}
+ #book .prose .tableScroll.stackRows td:first-child{background:var(--wash);font-weight:bold}
+ #book .prose .tableScroll.stackRows td:before{content:attr(data-heading);color:var(--quiet);font-size:.88em}
+ .rankLab .fullQ{display:block;margin-top:.42em;color:var(--quiet)}
+}

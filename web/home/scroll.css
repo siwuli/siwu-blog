@@ -1,0 +1,87 @@
+html.lenis,html.lenis body{height:auto}.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}.lenis [data-lenis-prevent],.lenis [data-lenis-prevent-wheel],.lenis [data-lenis-prevent-touch]{overscroll-behavior:contain}.lenis.lenis-smooth iframe{pointer-events:none}.lenis.lenis-autoToggle{transition-property:overflow;transition-duration:1ms;transition-behavior:allow-discrete}
+#intro{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;background:#fff5ee;color:#203959;transition:clip-path .85s cubic-bezier(.7,0,.15,1);clip-path:polygon(0 0,100% 0,100% 126%,0 100%)}
+#intro b{font:italic 1000 clamp(46px,7vw,100px) Arial;letter-spacing:.05em}
+#intro span{height:3px;width:100%;background:#efdfdc;margin-top:16px;overflow:hidden}
+#intro span:after{content:"";display:block;height:100%;background:#ff7059;animation:load 1s ease infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.ready #intro{clip-path:polygon(0 0,100% 0,100% 0,0 -26%);pointer-events:none}
+.wrap{width:100%;padding:0;overflow:clip}
+header{position:absolute;z-index:5;top:3.6vh;left:5%;width:90%}
+.hero{position:relative;min-height:max(660px,100svh);padding:8vh 0 6vh 8%;flex:none}
+.hero>div:first-child{position:relative;will-change:transform}
+h1{font-size:clamp(125px,10.6vw,305px);margin:.09em 0 .14em}
+p{font-size:clamp(18px,1.23vw,34px);letter-spacing:.11em;margin:1.4em 0}
+.eyebrow{font-size:clamp(12px,.8vw,23px);letter-spacing:.35em}
+.eyebrow:before{width:3.7em;height:3px}
+.walltools{position:absolute;right:5%;bottom:5vh}
+#down{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);flex-direction:column;font:bold 11px Arial;letter-spacing:.3em;color:white;text-shadow:0 1px 5px #162944}
+#down svg{width:32px;height:32px;filter:drop-shadow(0 1px 3px #183659);animation:bob 1.9s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+#mini{position:absolute;left:5%;bottom:5vh;padding:7px 19px 7px 7px;font-size:14px;font-weight:bold;border-radius:50px;gap:14px}
+#mini img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:4px solid #19253d}
+#mini i{display:flex;gap:3px;align-items:center;height:24px}
+#mini em{width:3px;height:8px;background:var(--red);border-radius:5px}
+#mini em:nth-child(even){height:16px;animation-delay:-.4s!important}
+.playing em{animation:eq .65s infinite alternate}
+@keyframes eq{to{transform:scaleY(1.75)}}
+#dust{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:0}
+.focus :is(#down,#mini,#dust){display:none}
+#scene{will-change:transform}
+.veil{background:radial-gradient(ellipse 49% 77% at 12% 50%,#fff9f2f2,transparent),linear-gradient(0deg,#25395255,transparent 23%)}
+#arc{position:absolute;left:-18%;top:-17%;width:170%;height:100%;overflow:visible;pointer-events:none;opacity:.85;stroke:var(--red);stroke-width:1.2}
+#arc path:first-child{stroke-dasharray:5 7}
+#arc .jet{fill:var(--red);stroke:none}
+#journal{position:relative;padding:10vh 7% 6vh;min-height:90svh;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(transparent,#e6edf69c 24%,#f7ece79c);backdrop-filter:blur(16px);mask-image:linear-gradient(transparent,#000 10%)}
+.dark #journal{background:linear-gradient(transparent,#101b32aa 24%)}
+#journal h3{font-size:clamp(48px,5vw,128px);margin:0 0 4vh;letter-spacing:-.06em;display:flex;align-items:center;gap:.4em}
+#journal h3 i{font:italic 500 .5em Georgia;color:var(--red);letter-spacing:-.05em}
+#back{margin-left:auto;font-size:16px;letter-spacing:0}
+.grid{grid-template-columns:1.3fr 1fr;gap:clamp(16px,1.6vw,42px)}
+.glass{padding:clamp(24px,2.3vw,62px);border-radius:32px}
+.glass:first-child{grid-row:span 2}
+.post{font-size:clamp(17px,1.4vw,36px);gap:1.2em;margin-top:1.3em}
+.post img{width:6.5em;height:3.7em;border-radius:16px}
+.post time,small{font-size:clamp(12px,.8vw,20px)}
+h2{font-size:clamp(20px,1.55vw,36px);gap:.6em}
+h2 svg,.row svg{width:1.2em;height:1.2em}
+.stack{height:clamp(160px,12vw,320px);max-width:88%}
+.track{font-size:clamp(16px,1.18vw,30px)}
+.track span{font-size:.76em}.disc{width:3.8em;height:3.8em}
+footer{padding:22px 7%;background:#16293eb0}
+dialog .post{font-size:15px}
+@media(min-width:1600px){
+header,.social,.walltools{font-size:clamp(16px,.92vw,27px)}
+nav a,.social a.primary,#random{font-size:.9em}
+nav{border-radius:80px;padding:.38em}nav a{padding:.72em 1.5em}
+.brand{font-size:1.55em}.brand svg{width:1.6em;height:1.6em}
+.social{gap:.85em}.social a,.tools button,#focus{width:2.85em;height:2.85em}
+.social a.primary{width:auto;height:3.16em;padding:0 1.85em;border-radius:90px}
+.social svg,.tools svg,.walltools svg{width:1.25em;height:1.25em}
+#random{padding:0 1.35em;border-radius:90px}
+#mini{font-size:1vw;padding:10px 26px 10px 10px}#mini img{width:2.3em;height:2.3em}
+#down{font-size:.68vw}.controls{gap:2vw}#play{width:3vw;height:3vw}.controls svg{width:1.55vw;height:1.55vw}
+}
+@media(max-width:900px){
+.grid{grid-template-columns:1fr}.glass:first-child{grid-row:auto}nav{top:58px;right:0}
+.hero{padding-left:6%}.post{font-size:16px}
+}
+@media(max-width:650px){
+body .wrap .hero,body:has(#scene.center) .wrap .hero{align-items:end;min-height:max(630px,100svh);padding:200px 5% max(145px,18svh)}
+h1,.hero h1{font-size:24vw}p{font-size:15px;margin:18px 0}.eyebrow{font-size:10px}
+#arc{width:155%;left:-6%;top:-10%}
+.walltools{flex-direction:row;bottom:4vh;gap:8px}
+#mini{font-size:0;gap:6px;padding:4px 12px 4px 4px;bottom:4vh}
+#mini img{width:34px;height:34px}
+#down{font-size:9px}.veil{background:linear-gradient(8deg,#f7f2eadb 26%,transparent 70%)}
+#journal{padding:12vh 4% 4vh}.glass{padding:20px}.post{font-size:14px;gap:9px}.post img{width:18vw;height:13vw;border-radius:9px}
+#journal h3{font-size:38px}#back{font-size:12px}.stack{max-width:100%}footer{padding:15px}.dark .veil{background:linear-gradient(5deg,#101e38df 30%,transparent 76%)}
+}
+@media(prefers-reduced-motion:reduce){#intro,#dust{display:none}}
+.walltools #random{align-self:stretch}
+.focus .hero>div:first-child{opacity:0!important}
+body.focus{overflow:hidden}
+.dark #arc{stroke:#ffab9d}.dark .sign{filter:drop-shadow(0 2px #152237)}
+.dark .hero>div:first-child{text-shadow:0 1px 10px #10213d55}
+@media(min-width:1600px){footer{font-size:.78vw}#back{font-size:1vw}}
+@media(max-width:650px){#arc{width:143%}.walltools #random{justify-content:center;width:42px}}
+@media(min-width:651px){.hero{cursor:default}.hero>div{cursor:auto}}

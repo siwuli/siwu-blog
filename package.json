@@ -1,0 +1,19 @@
+{
+  "name": "siwu-blog",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "python scripts/build.py",
+    "dev": "python scripts/dev.py",
+    "start": "node server/index.mjs",
+    "test": "python scripts/test.py"
+  },
+  "dependencies": {
+    "gsap": "3.13.0",
+    "lenis": "1.3.11",
+    "sharp": "0.35.5"
+  }
+}

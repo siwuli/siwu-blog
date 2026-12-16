@@ -51,7 +51,7 @@
        old.animate([{clipPath:'polygon(0 0,130% 0,100% 100%,0 100%)'},{clipPath:'polygon(0 0,0 0,-30% 100%,0 100%)'}],{duration:720,easing:'cubic-bezier(.7,0,.2,1)'}).finished.then(()=>old.remove())
      }
      active=id
-     
+
      art.src=src;art.style.visibility='visible'
      if(account)documentBody.style.setProperty('--art','url('+src+')')
      if(focus)focus.hidden=false

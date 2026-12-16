@@ -2,7 +2,7 @@
 /**
  * SIWU API —— 账号 / 书签导航 / 相册
  *
- * 零框架、零新依赖：几个 JSON 文件 + 两个目录。
+ * 使用 Node.js HTTP 和 sharp，数据保存在本地。
  * 账号：一个管理员（首次启动用 ADMIN_PASSWORD 建）+ 任何人可注册的普通用户；
  *       scrypt 存密码，登录态是 HMAC 签名 cookie，权限按 role 分。
  * 书签：/booknav 的运行时数据源，只有管理员能整份读写。
@@ -14,7 +14,7 @@
  *   PORT           默认 8787
  *   DATA_DIR       默认 ./server/data（users / bookmarks / index / orig / img）
  *   MAX_UPLOAD_MB  默认 25
- *   DEV_PROXY      本地开发指向 Astro，凑出同源
+ *   DEV_PROXY      本地开发时指向静态站点
  *
  * shortcut: 索引是单文件 JSON + 进程内串行写，几万条以内够用；再多换 SQLite。
  */

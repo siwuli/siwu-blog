@@ -1,0 +1,53 @@
+body #book .mast{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;column-gap:4%;padding-top:50px}
+#book .mast img{position:static;grid-column:2;grid-row:1/4;z-index:auto;width:100%;height:auto;aspect-ratio:1.5;object-fit:contain;mask-image:none;opacity:1;border-radius:13px;transform:rotate(2deg);box-shadow:0 7px 20px #15223814,0 0 0 5px white}
+#book .mast>*:not(img){grid-column:1}
+#book .mast h1{max-width:100%;font-size:clamp(25px,2.05vw,37px);line-height:1.4;text-wrap:pretty}
+#book .byline{color:var(--muted);font-size:clamp(12px,1vw,14px);font-variant-numeric:tabular-nums;line-height:1.8}
+#book .mast .stamp{align-self:end}
+#book .mast .byline{align-self:start}
+#book .mast{grid-template-rows:1fr auto 1fr}
+@media(max-width:740px){#book .mast .stamp,#book .mast .byline{align-self:flex-start}}
+#book .prose pre code{white-space:pre;font:inherit;color:inherit;word-break:normal;overflow-wrap:normal}
+.prose .source pre{tab-size:4;line-height:1.78}
+.prose .source .line:before{margin-right:1em;font-size:.86em}
+.prose .tableScroll{max-width:100%}
+.prose .tableScroll table{min-width:490px}
+#book .prose h2{gap:9px}
+.labPanel{padding:1.35em 1.5em;border-radius:18px;border:1px solid var(--rule);background:var(--wash);font-size:.94em;font-variant-numeric:tabular-nums;user-select:none}
+.labPanel small{color:var(--muted);display:block;line-height:1.65}
+.labPanel>.labHead:first-child{margin-bottom:6px}
+.labHead,.labKnobs{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.labKnobs{margin:1em 0}.labKnobs label{flex:1;min-width:118px}
+.labPanel input{accent-color:var(--accent);cursor:pointer}
+.labPanel input[type=range]{width:100%;display:block;height:22px;margin:4px 0 0}
+.labPanel input[type=checkbox]{width:1em;height:1em}
+.labPanel output,.labHead strong,.labHead button{color:var(--accent);font-weight:700}
+.labHead button{padding:4px 12px;border-radius:10px;background:var(--soft)}
+.labHead+small{margin-top:8px}
+.labList{display:grid;gap:5px;margin:.8em 0}
+.labList>div{display:grid;grid-template-columns:1fr 3.3em auto;padding:.55em .85em;align-items:center;line-height:1.5;font-size:.91em;background:#8790a013;color:var(--muted);border-radius:9px}
+.labList .kept{background:#45a09320;color:#18685d}.dark .labList .kept{color:#9ae0db}
+.labList .other{background:var(--soft);color:var(--accent)}
+@media(max-width:740px){
+ body #book .mast{display:flex;align-items:stretch;flex-direction:column;padding-top:30px}
+ #book .mast img{order:4;width:89%;max-width:360px;align-self:center;margin:24px auto 12px;transform:none}
+ #book .mast h1{font-size:clamp(22px,6vw,29px)}
+ .labPanel{padding:14px;font-size:14px}.labList>div{padding:8px;font-size:12px}
+ .labKnobs{gap:6px}.labPanel small{font-size:12px}
+}
+.codehead .toggleWrap{margin-left:auto;margin-right:18px;color:inherit}.codehead .toggleWrap:hover,.codehead .toggleWrap[aria-pressed=true]{color:#ffab95}
+#book .source.isWrapped pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+#book .source.isWrapped .line:before{display:none}
+#book .prose .routeSketch{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;align-items:stretch;margin:1.6em 0}
+#book .routeSketch li{position:relative;display:grid;align-content:center;justify-items:center;line-height:1.5;text-align:center;background:var(--wash);border:1px solid var(--rule);border-radius:13px;padding:14px 3px;margin:0}
+#book .routeSketch li:first-child{background:var(--soft);color:var(--accent)}
+#book .routeSketch li:last-child{background:#48b9a925}
+#book .routeSketch small{font-size:.78em;color:var(--muted);margin-top:4px}
+#book .routeSketch li:not(:last-child):after{content:"→";position:absolute;top:50%;left:calc(100% + 1px);width:22px;text-align:center;transform:translateY(-50%);color:var(--accent)}
+@media(max-width:680px){
+ #book .prose .routeSketch{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+ #book .routeSketch li:nth-child(3){grid-column:2;grid-row:2}
+ #book .routeSketch li:nth-child(2):after{content:"↓";top:calc(100% + 12px);left:calc(50% - 11px)}
+ #book .routeSketch li:nth-child(3):after{content:"←";left:-23px}
+ #book .prose .source pre{padding:14px}
+}
