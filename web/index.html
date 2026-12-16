@@ -262,7 +262,7 @@ body #journal,body.dark #journal{mask-image:none;isolation:isolate;overflow:clip
 #journal #posts .post:is(:hover,:focus-visible){color:var(--navy)}
 #posts .post:is(:hover,:focus-visible) .ordinal{color:#ee6b50;-webkit-text-stroke:0}
 .folio{width:clamp(205px,20vw,405px);position:fixed;top:0;left:0;z-index:6;pointer-events:none;opacity:0;transform-origin:center;padding:9px 9px 13px;background:#fffef6;box-shadow:0 18px 44px #050c2190;border-radius:4px;transition:opacity .18s,scale .32s;scale:.86}
-.folio.active{opacity:1;scale:1}.folio img{width:100%;aspect-ratio:1.6;object-fit:cover}
+.folio.active{opacity:1;scale:1}.folio img{width:100%;aspect-ratio:1.5;object-fit:contain;background:white}
 .folio span{display:block;margin:10px 8px 0;color:var(--navy);font:bold 12px monospace;letter-spacing:.13em}
 body #film,body.dark #film{height:235svh;background:radial-gradient(ellipse at center,#fff6e8,#f6cdbf);color:#23374b}
 body.dark #film{background:radial-gradient(ellipse at center,#425277,#253758);color:white}
@@ -519,7 +519,7 @@ function focusMode(on){
 }
 $('#focus').onclick=()=>focusMode(!document.body.classList.contains('focus'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')focusMode(false)})
-fetch('/rss.xml').then(r=>r.text()).then(xml=>{
+fetch('/rss.xml?v=notes1').then(r=>r.text()).then(xml=>{
  const items=[...new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('item')]
  const fresh=items.map(item=>{
  const val=k=>item.querySelector(k)?.textContent||''
@@ -527,7 +527,7 @@ fetch('/rss.xml').then(r=>r.text()).then(xml=>{
  const day=new Date(val('pubDate')).toISOString().slice(5,10).replace('-','.')
  return [val('title'),slug,day,posts.find(p=>p[1]===slug)?.[3]||val('category')]
  }).filter(p=>p[1])
- if(fresh.length){posts=fresh;if(thumbs.length)render($('#posts'),posts.slice(0,4))}
+ if(fresh.length&&fresh.every(p=>postCovers[p[1]])){posts=fresh;if(thumbs.length)render($('#posts'),posts.slice(0,4))}
 }).catch(()=>{})
 
 $('#menu').onclick=()=>$('nav').classList.toggle('open')
@@ -906,4 +906,4 @@ if(!reduced&&window.gsap&&window.ScrollTrigger){
  enterScene(desk,'top 94%','top 25%').from('#shelf',{y:80,opacity:0})
  enterScene(letter,'top 92%','top 12%').fromTo('.flap',{rotationX:0},{rotationX:175,duration:.5}).fromTo('.pocket',{scaleY:1},{scaleY:.34,duration:.6},.2).fromTo(mail,{yPercent:20,rotation:3,opacity:0},{yPercent:-20,rotation:0,opacity:1,duration:.8},.26).from('.stamp',{scale:1.8,opacity:0,duration:.2},.95)
 }
-</script><script src="/navigation.js?v=portrait1"></script><script defer src="/wallpaper.js?v=1"></script></html>
+</script><script src="/navigation.js?v=portrait1"></script><script defer src="/wallpaper.js?v=1"></script><style>#posts .post strong{white-space:normal;text-wrap:pretty}#results .post img{object-fit:contain;background:white}#posts .post>div{min-width:0}</style></html>
