@@ -73,14 +73,14 @@ let writeChain = Promise.resolve();
 /* ---------- 落盘 ---------- */
 
 function atomicWrite(file, text) {
-	writeChain = writeChain
+	const pending = writeChain
 		.then(async () => {
 			const tmp = `${file}.tmp`;
-			await writeFile(tmp, text);
+			await writeFile(tmp, text, file === USERS_FILE ? { mode: 0o600 } : undefined);
 			await rename(tmp, file);
-		})
-		.catch((e) => console.error("[siwu-api] 写 %s 失败:", file, e.message));
-	return writeChain;
+		});
+ writeChain = pending.catch((e) => console.error("[siwu-api] 写 %s 失败:", file, e.message));
+ return file === USERS_FILE ? pending : writeChain;
 }
 
 async function readJson(file, fallback) {
@@ -116,6 +116,20 @@ const cleanUser = (v) => {
 	const s = String(v ?? "").trim();
 	return USER_RE.test(s) ? s : "";
 };
+
+function cleanEmail(value) {
+ if (typeof value !== "string") return "";
+ const email = value.trim().toLowerCase();
+ if (email.length > 254) return "";
+ const parts = email.split("@");
+ if (parts.length !== 2) return "";
+ const [local, domain] = parts;
+ if (!local || local.length > 64 || local.split(".").some(part => !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/.test(part))) return "";
+ const labels = domain.split(".");
+ if (labels.length < 2 || !/^[a-z]{2,63}$|^xn--[a-z0-9-]+$/.test(labels.at(-1))) return "";
+ if (labels.some(part => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part))) return "";
+ return email;
+}
 
 function newUser(user, password, role) {
 	const salt = randomBytes(16).toString("hex");
@@ -414,14 +428,23 @@ async function handle(req, res) {
 		if (limited("reg", ip, 10, 60 * 60 * 1000)) return sendJson(res, 429, { error: "注册太频繁，一小时后再试" });
 		const body = await readJsonBody(req, MAX_JSON);
 		const name = cleanUser(body.username);
+  const email = cleanEmail(body.email);
+  if (!email) return sendJson(res, 400, { error: "请填写有效的邮箱地址" });
+  if (typeof body.password !== "string") return sendJson(res, 400, { error: "请输入密码" });
 		if (!name) return sendJson(res, 400, { error: "账号 3–24 位，只能字母数字、下划线、短横线" });
 		if (String(body.password || "").length < 8) return sendJson(res, 400, { error: "密码至少 8 位" });
-		if (store.users.some((u) => u.user.toLowerCase() === name.toLowerCase())) {
-			return sendJson(res, 409, { error: "这个账号名已经有人用了" });
+		if (store.users.some((u) => u.user.toLowerCase() === name.toLowerCase() || u.email === email)) {
+			return sendJson(res, 409, { error: "用户名或邮箱已被使用" });
 		}
 		const user = newUser(name, body.password, "user");
+  user.email = email;
 		store.users.push(user);
-		await saveUsers();
+  try {
+   await saveUsers();
+  } catch (error) {
+   store.users = store.users.filter(entry => entry.id !== user.id);
+   throw error;
+  }
 		const token = issueToken(user);
 		return sendJson(
 			res,
@@ -435,10 +458,13 @@ async function handle(req, res) {
 		const ip = clientIp(req);
 		if (limited("login", ip, 8, 10 * 60 * 1000)) return sendJson(res, 429, { error: "尝试太多，十分钟后再来" });
 		const body = await readJsonBody(req, MAX_JSON);
-		const name = clean(body.username, 40).toLowerCase();
-		const user = name ? store.users.find((u) => u.user.toLowerCase() === name) : null;
-		if (!user || !passwordOk(user, body.password)) return sendJson(res, 401, { error: "账号或密码不对" });
-		const token = issueToken(user);
+		const name = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+  const user = name && name.length <= 254 ? store.users.find(u => u.user.toLowerCase() === name || u.email === name) : null;
+  const valid = typeof body.password === "string" && passwordOk(user || store.users[0], body.password);
+  if (!user || !valid || (body.portal === "admin" && user.role !== "admin")) {
+   return sendJson(res, 401, { error: "账号或密码不正确，或无此入口的访问权限" });
+  }
+  const token = issueToken(user);
 		return sendJson(
 			res,
 			200,

@@ -71,6 +71,29 @@ html:has(dialog[open]) #halo{display:none}
 @media(prefers-reduced-motion:reduce){#frame{transition:none}}
 
 html.haloOn body input{cursor:text!important}html:has(input:hover) :is(#frame,#halo){display:none!important}
+header .brand{font-size:clamp(20px,1.4vw,26px)}
+header .brand svg{height:1.48em;width:1.48em}
+.back{font-size:14px;padding:8px 14px}
+.panel{width:clamp(400px,28vw,480px);padding:clamp(26px,2.12vw,40px);font-size:14px;border-radius:26px}
+h1{font-size:clamp(30px,2.35vw,40px);margin:7px 0 16px}
+.tabs{margin-bottom:14px;padding:4px;border-radius:15px}.tabs button{padding:8px 0}
+label,.end{font-size:14px}label{margin:12px 0 6px}
+.field{border-radius:13px;padding:0 13px}
+.field input{height:clamp(43px,3vw,49px);font-size:16px}
+.field input::placeholder{font-size:14px}
+.submit{padding:12px;font-size:15px;margin-top:18px;border-radius:14px}
+.end{margin-top:14px}.id{font-size:11px}
+@media(max-height:800px) and (min-width:761px){
+.panel{padding:21px 28px}.tabs{margin-bottom:10px}label{margin:8px 0 4px}
+.register .field input{height:40px}.register .submit{margin-top:12px}
+}
+@media(max-width:760px){
+.panel,.register .panel{width:min(100%,380px);padding:21px 19px}
+h1{font-size:30px}.register label{margin:8px 0 4px}
+.register .field input{height:42px}
+main{padding:30px 0 16px}.stamp{right:16px;font-size:20px}
+.back{font-size:13px}
+}
 </style></head>
 <body><img id="sky" alt=""><div class="veil"></div>
 <header><a class="brand" href="/"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a><a class="back" href="/">←　返回首页</a></header>
