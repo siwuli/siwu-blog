@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>十五 · SIWU</title><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" name="description"/><meta content="SIWU, 个人博客, Astro, ACGN, 博客, 技术博客, 静态博客" name="keywords"/><meta content="SIWU" name="author"/><meta content="SIWU" property="og:site_name"/><meta content="zh_CN" property="og:locale"/><meta content="https://example.com/" property="og:url"/><meta content="SIWU - 十五的个人网站" property="og:title"/><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://example.com/" name="twitter:url"/><meta content="SIWU - 十五的个人网站" name="twitter:title"/><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" name="twitter:description"/><link href="/favicon/firefly-32.png" rel="icon"/><link href="/favicon/firefly-32.png" rel="apple-touch-icon" type="image/png"/><link href="https://example.com/rss.xml" rel="alternate" title="SIWU" type="application/rss+xml"/><link href="https://example.com/atom.xml" rel="alternate" title="SIWU" type="application/atom+xml"/><link rel="canonical" href="https://example.com/">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" type="image/png" sizes="16x16" href="/favicon/siwu-plane-16.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon/siwu-plane-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon/siwu-plane-192.png"><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon/siwu-plane.svg"><link rel="apple-touch-icon" sizes="180x180" href="/favicon/siwu-plane-180.png"><meta name="viewport" content="width=device-width, initial-scale=1"><title>十五 · SIWU</title><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" name="description"/><meta content="SIWU, 个人博客, Astro, ACGN, 博客, 技术博客, 静态博客" name="keywords"/><meta content="SIWU" name="author"/><meta content="SIWU" property="og:site_name"/><meta content="zh_CN" property="og:locale"/><meta content="https://example.com/" property="og:url"/><meta content="SIWU - 十五的个人网站" property="og:title"/><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://example.com/" name="twitter:url"/><meta content="SIWU - 十五的个人网站" name="twitter:title"/><meta content="记录生活，分享技术，留住一点想法。设计、折腾和一些没头没尾的记录。" name="twitter:description"/><link href="https://example.com/rss.xml" rel="alternate" title="SIWU" type="application/rss+xml"/><link href="https://example.com/atom.xml" rel="alternate" title="SIWU" type="application/atom+xml"/><link rel="canonical" href="https://example.com/">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#213955;background:linear-gradient(130deg,#def3ff,#ffdcca);font:15px "Microsoft YaHei",sans-serif;--glass:#f7fbffb8;--red:#ef6b57;--line:#ffffffc9;--soft:#526680}
 #scene,.veil{position:fixed;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:60% 40%;transition:opacity .4s}
@@ -233,8 +233,8 @@ body.dark #bio{background:linear-gradient(140deg,#284863ee,#12223bfa)}
 .shadowPrint{transform:rotate(8deg);background:repeating-linear-gradient(90deg,#fff7ed 0 5px,#fee3d6 5px 7px)}
 .photoCard{display:flex;flex-direction:column;padding:4%;gap:0;rotate:-6deg;color:var(--navy);transition:rotate .38s}
 .photoCard:hover{rotate:-2deg}
-.photoCard img{width:100%;height:85%;object-fit:cover;border-radius:3px}
-.photoCard span{display:flex;align-items:center;justify-content:center;height:15%;font-weight:bold;letter-spacing:3px}
+.photoCard img{width:100%;height:auto;aspect-ratio:1;flex:none;object-fit:cover;border-radius:3px}
+.photoCard span{flex:1;display:flex;align-items:center;justify-content:center;height:15%;font-weight:bold;letter-spacing:3px}
 .photoCard em{font:italic bold clamp(24px,2.6vw,52px) Georgia;letter-spacing:-.06em;color:#e86c57;transform:rotate(-4deg)}
 .tape{position:absolute;top:-5%;left:27%;width:42%;height:10%;rotate:-13deg;background:repeating-linear-gradient(75deg,#ffd079cb 0 10px,#fff0c9c7 10px 16px);pointer-events:none}
 .doodle{position:absolute;top:-13%;right:-20%;width:30%;height:auto;color:#f26348;stroke-width:4}
@@ -383,7 +383,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
  <div class="airType" aria-hidden="true">HELLO, SIWU</div>
  <div class="portrait">
   <div class="shadowPrint"></div>
-  <a class="photoCard" href="/about/" aria-label="关于十五"><img id="portraitPic" src="/api/siwu/images/00000000-0000-4000-8000-000000000000?size=small" alt=""><span><em>Siwu</em>　✳　十五</span></a>
+  <a class="photoCard" href="/about/" aria-label="关于十五"><img id="portraitPic" src="/favicon/siwu-plane.svg" alt="个人头像"><span><em>Siwu</em>　✳　十五</span></a>
   <div class="tape" aria-hidden="true"></div>
   <svg class="doodle" viewBox="0 0 122 85" aria-hidden="true"><path d="M10 28 Q40 2 71 14 T87 49 Q61 54 74 23 Q91 0 115 5M42 63q7 13 15 15M54 56l20 11M59 49l17 4"/></svg>
   <a class="vinylBadge" href="#sound" aria-label="去听音乐"><img alt=""></a>
@@ -906,4 +906,4 @@ if(!reduced&&window.gsap&&window.ScrollTrigger){
  enterScene(desk,'top 94%','top 25%').from('#shelf',{y:80,opacity:0})
  enterScene(letter,'top 92%','top 12%').fromTo('.flap',{rotationX:0},{rotationX:175,duration:.5}).fromTo('.pocket',{scaleY:1},{scaleY:.34,duration:.6},.2).fromTo(mail,{yPercent:20,rotation:3,opacity:0},{yPercent:-20,rotation:0,opacity:1,duration:.8},.26).from('.stamp',{scale:1.8,opacity:0,duration:.2},.95)
 }
-</script><script src="/navigation.js?v=dest2"></script><script defer src="/wallpaper.js?v=1"></script></html>
+</script><script src="/navigation.js?v=portrait1"></script><script defer src="/wallpaper.js?v=1"></script></html>

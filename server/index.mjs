@@ -359,7 +359,7 @@ const homeDefaults = {
   journalTitle:"最近写的", albumTitle:"浮光掠影", linksTitle:"站点收藏",
   contactTitle:"写给十五", contact:"想说的话，\n可以寄到这里。",
   email:"hello@example.com", github:"https://github.com/", bilibili:"https://www.bilibili.com/",
-  portrait:"00000000-0000-4000-8000-000000000000"
+  portrait:""
 };
 const homeLimits={eyebrow:28,quote:54,bio:100,journalTitle:10,albumTitle:10,linksTitle:10,contactTitle:10,contact:48,email:100,github:220,bilibili:220};
 let homepage={rev:0};

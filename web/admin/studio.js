@@ -131,7 +131,7 @@ function home(){
  view.innerHTML=`<div class="split"><form id="homeForm" class="stack" autocomplete="off">
  <div class="box stack"><h2>首屏与自我介绍</h2>
  ${input('eyebrow','标题上方的小字',28)}${input('quote','首屏短句 · 最多三行',54,'area')}
- <div class="sep row">${photo(h.portrait)}<div class="push"><h3>个人介绍照片</h3>${tip(find(h.portrait)?.name||'尚未选择')}</div>${btn('portrait','更换','secondary')}</div>
+ <div class="sep row">${h.portrait?photo(h.portrait):'<img class="thumb" src="/favicon/siwu-plane.svg" alt="十五">'}<div class="push"><h3>站长头像</h3>${tip((find(h.portrait)?.name||'漫画头像')+' · 首页和关于页')}</div>${h.portrait?btn('restorePortrait','恢复漫画头像','secondary'):''}${btn('portrait','更换','secondary')}</div>
  ${input('bio','自我介绍 · 最多三行',100,'area')}</div>
  <div class="box stack"><h2>分区标题</h2><div class="duo">${input('journalTitle','文章',10)}${input('albumTitle','滚动相册',10)}${input('linksTitle','书签',10)}${input('contactTitle','明信片',10)}</div></div>
  <div class="box stack"><h2>联系信息</h2>${input('contact','明信片正文',48,'area')}${input('email','电子邮箱',100,'email')}${input('github','GitHub 主页',220,'url')}${input('bilibili','哔哩哔哩主页',220,'url')}</div>
@@ -171,7 +171,7 @@ function film(){
  <div class="box stack stick"><div class="between"><h2>展示顺序</h2><a href="#album">相册素材 ↗</a></div><div class="photoLine">${ids.map(id=>photo(id,'')).join('')}</div>${tip('首页内容和滚动相册一起保存。')}</div></div>`
 }
 function roles(id,h=draft.home,t=draft.theme){
- return [h.gallery.includes(id)&&'首页 '+(h.gallery.indexOf(id)+1),t.day.includes(id)&&'日间',t.night.includes(id)&&'夜间',h.portrait===id&&'介绍'].filter(Boolean)
+ return [h.gallery.includes(id)&&'首页 '+(h.gallery.indexOf(id)+1),t.day.includes(id)&&'日间',t.night.includes(id)&&'夜间',h.portrait===id&&'站长头像'].filter(Boolean)
 }
 function tile(item,action,active='',badge=''){
  return btn(action+':'+item.id,photo(item.id,'')+`<b>${esc(item.name)}</b><small>${esc(item.album)}　${item.width} × ${item.height}</small>`+(badge?`<span class="badge">${esc(badge)}</span>`:''),'tile '+(active?'picked':''),active?'aria-pressed="true"':'')
@@ -179,7 +179,7 @@ function tile(item,action,active='',badge=''){
 let picker,filterText=''
 function selectPicture(slot){
  picker=slot;filterText=''
- pop(slot==='portrait'?'选择介绍照片':'选择首页照片',`<div class="stack"><input id="pickFilter" type="search" placeholder="搜索照片名称或相册"><div class="grid" id="choice"></div></div>`,'',null,'wide')
+ pop(slot==='portrait'?'选择站长头像':'选择首页照片',`<div class="stack"><input id="pickFilter" type="search" placeholder="搜索照片名称或相册"><div class="grid" id="choice"></div></div>`,'',null,'wide')
  Q('#pickFilter').oninput=e=>{filterText=e.target.value;showPics()}
  showPics()
 }
@@ -208,7 +208,7 @@ function theme(){
  <div class="grid">${images.map(p=>tile(p,'toggle',ids.includes(p.id),[t.day.includes(p.id)&&'日间',t.night.includes(p.id)&&'夜间'].filter(Boolean).join(' · '))).join('')||empty('请先上传照片')}</div></div>`
 }
 Object.assign(actions,{
- preview:k=>{mode=k;refresh(true)},portrait:()=>selectPicture('portrait'),choose:selectPicture,
+ preview:k=>{mode=k;refresh(true)},restorePortrait:()=>{draft.home.portrait='';refresh(true)},portrait:()=>selectPicture('portrait'),choose:selectPicture,
  pick:id=>{
    const h=draft.home
    if(picker==='portrait')h.portrait=id
@@ -369,7 +369,7 @@ function detail(id){
  const protectedImage=fixedArt.has(id)||assigned.length||pending.length
  pop(p.name,`<div class="stack">${photo(id,'poster','small')}<div class="between">${tip(p.album+'　/　'+p.width+' × '+p.height)}<a target="_blank" href="${src(id,'original')}">查看原图 ↗</a></div>
  <div>${tip('线上用途　'+[...assigned,...(fixedArt.has(id)?['文章封面']:[])].join(' · ').replace(/^$/,'未选用'))}</div>
- <div class="toolbar">${btn('apply:portrait:'+id,'用作介绍照片','secondary')}${btn('apply:film:'+id,'加入滚动相册','secondary')}${btn('apply:day:'+id,'加入日间','secondary')}${btn('apply:night:'+id,'加入夜间','secondary')}</div>
+ <div class="toolbar">${btn('apply:portrait:'+id,'用作站长头像','secondary')}${btn('apply:film:'+id,'加入滚动相册','secondary')}${btn('apply:day:'+id,'加入日间','secondary')}${btn('apply:night:'+id,'加入夜间','secondary')}</div>
  ${tip('选择用途后会打开对应设置，保存后生效。')}
  <div class="sep between">${protectedImage?tip('使用中的素材受到保护。'):tip('删除将同时移除公开原图。')}${btn('deleteImage:'+id,'删除照片','danger',protectedImage?'disabled':'')}</div></div>`,'',null)
 }

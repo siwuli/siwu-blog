@@ -70,6 +70,8 @@ function display(item){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)mark.animate([{opacity:0,transform:'scale(.8) rotate(-15deg)'},{opacity:1,transform:'scale(1) rotate(-6deg)'}],{duration:290,easing:'ease-out'})
 }
 function contacts(data){
+ const author=document.querySelector('aside.profile img')
+ if(author&&data.portrait)author.src='/api/siwu/images/'+encodeURIComponent(data.portrait)+'?size=small'
  for(const item of sections){
    if(item.icon==='mail'&&data.email){item.url='mailto:'+data.email;item.caption='打开邮件应用'}
    if(item.icon==='code'&&data.github){item.url=data.github;item.caption='代码与开源项目'}
