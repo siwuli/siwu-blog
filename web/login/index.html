@@ -1,0 +1,217 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>登录 · 十五</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#203854;--muted:#52637b;--line:#ffffffc9;--glass:#fffaf5c9;--field:#ffffffb0;--hot:#bc4635;--accent:#f4745f;--btn:#203854;--on:white;--rail:#24385310;background:#fae5dc;color:var(--ink);font:15px/1.5 "Microsoft YaHei",sans-serif;margin:0;min-height:100svh;display:flex;flex-direction:column}
+body.admin,body.night{--ink:#fbfaff;--muted:#c4d1e6;--line:#ecf4ff38;--glass:#132640d9;--field:#09192b82;--hot:#ffad99;--accent:#ff947f;--btn:#ffb59f;--on:#162a41;--rail:#08193063;background:#142339}
+#sky,.veil{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;object-position:50% 42%}
+.veil{z-index:-1;background:linear-gradient(90deg,#fff5e8b3,transparent 72%),linear-gradient(0deg,#1e30492e,transparent 24%)}
+.admin .veil,.night .veil{background:linear-gradient(90deg,#0a183abb,transparent 89%),#13223f33}
+header,footer,.brand,.back,.tabs,.submit,.end,.id,.switch,.stamp{display:flex;align-items:center}
+header,footer,.end{justify-content:space-between}
+header,footer{width:90%;margin:auto;padding:26px 0;gap:14px}
+button,input,a{color:inherit;font:inherit;background:none;border:0;padding:0;text-decoration:none}button,a{cursor:pointer;transition:.2s}button:hover,a:hover{color:var(--hot)}
+button:disabled{opacity:.62;cursor:wait}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.brand{font:italic 1000 25px Arial;letter-spacing:2px;gap:10px}
+.brand svg{width:38px;height:38px}
+.back,.switch{gap:8px;padding:10px 17px;border-radius:30px;font-size:14px;font-weight:bold;background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--line)}
+.back:hover,.switch:hover{transform:translateY(-2px)}
+main{width:82%;margin:auto;display:flex;align-items:center;flex:1;padding:14px 0}
+.panel{width:clamp(465px,32vw,620px);padding:clamp(32px,2.8vw,56px);border-radius:34px;border:1px solid var(--line);background:var(--glass);box-shadow:0 28px 80px #17264022,inset 0 1px #fff4;backdrop-filter:blur(32px) saturate(122%);position:relative}
+.id{font:700 11px Arial;letter-spacing:.22em;color:var(--muted);gap:12px}
+.id:before{content:'';height:2px;width:30px;background:var(--accent)}
+h1{font-size:clamp(36px,2.9vw,54px);letter-spacing:-.05em;margin:8px 0 22px;line-height:1.35}
+h1 i{display:inline-block;font:italic .68em Georgia;transform:rotate(-8deg);color:var(--accent);margin-left:13px;letter-spacing:-.055em}
+.tabs{padding:5px;border-radius:18px;background:var(--rail);margin-bottom:20px;gap:6px}
+.tabs button{flex:1;padding:9px 0;border-radius:14px;font-weight:bold}
+.tabs .selected{color:var(--ink);background:var(--field);box-shadow:0 3px 10px #25324913}
+.admin .tabs,.admin .end,.admin #registerFields,.admin #confirmRow{display:none}
+label{display:block;margin:15px 0 7px;font-size:14px;font-weight:600}
+.field{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:15px;padding:0 15px;color:var(--muted);background:var(--field);transition:.2s}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #fc7b6221}
+input{flex:1;width:0;min-width:0;outline:0;color:var(--ink);height:51px;font-size:16px}
+input::placeholder{font-size:14px;color:var(--muted);opacity:.83}
+.field button{display:grid;place-items:center;height:42px;width:32px}
+.field svg{width:19px}.field button[aria-pressed=true]{color:var(--hot)}
+.submit{width:100%;justify-content:center;gap:16px;background:var(--btn);color:var(--on);font-weight:bold;font-size:16px;padding:15px;border-radius:16px;margin-top:22px}
+.submit:hover{color:var(--on);transform:translateY(-2px);box-shadow:0 9px 22px #13264526}
+.submit svg{transition:.2s}.submit:hover svg{translate:6px}
+.end{font-size:14px;justify-content:center;gap:6px;color:var(--muted);margin-top:18px}
+.end button{font-weight:bold;color:var(--hot)}
+#msg{color:var(--hot);margin:12px 0 0;font-size:14px}
+#msg:empty{display:none}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+#adminNote{display:none;margin:0 0 19px;align-items:center;gap:8px;color:var(--muted)}
+.admin #adminNote{display:flex}
+.stamp{position:absolute;top:30px;right:30px;color:var(--accent);font-size:24px;transform:rotate(12deg)}
+.stamp:after{content:'✦';font-size:12px;transform:translate(-2px,-13px)}
+footer{font-size:12px;padding:18px 0;letter-spacing:.08em}
+footer>span{color:white;text-shadow:0 1px 5px #112847;font-weight:bold}
+[hidden]{display:none!important}
+@media(min-width:1900px){.panel{font-size:18px}.field input{height:62px;font-size:18px}.field input::placeholder,label,.end,.switch,.back{font-size:17px}.submit{font-size:19px}.brand{font-size:34px}.id{font-size:14px}header,footer{padding:4vh 0}}
+@media(max-width:760px){main{width:92%;justify-content:center;padding:60px 0 20px}.panel{width:min(100%,460px);padding:26px 22px;border-radius:26px}.brand{font-size:20px;gap:6px}.brand svg{width:30px;height:30px}header,footer{width:90%;padding:16px 0}.back,.switch{font-size:13px;padding:8px 12px}.stamp{top:19px;right:23px}#sky{object-position:46% 30%}.veil{background:#14253917}body.register main{padding:4px 0}.register .panel{padding:20px}.register label{margin:9px 0 4px}.register input{height:43px}.register .submit,.register .end{margin-top:12px}.register h1{margin:4px 0 11px}.register .tabs{margin-bottom:10px}.register .hint{font-size:12px}.register .id{font-size:10px}}
+@media(max-height:780px) and (min-width:761px){header,footer{padding:12px 0}main{padding:6px 0}.panel{padding:23px 33px}label{margin:9px 0 5px}h1{margin:5px 0 13px}input{height:44px}.tabs{margin-bottom:10px}.submit{margin-top:14px}.end{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#halo{display:none}
+@media(pointer:fine){
+html.haloOn body,html.haloOn body *{cursor:none!important}
+html.haloOn #halo{display:grid;place-items:center;position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;z-index:9999;will-change:transform}
+#frame{display:none}
+html.haloOn:not(:has(dialog[open])) #frame{display:block;position:fixed;left:0;top:0;pointer-events:none;z-index:9998;box-sizing:border-box;border:1.3px solid #243d59c9;box-shadow:0 0 0 1px #ffffff90,inset 0 0 0 1px #ffffff55;transition:background .16s,border-color .16s}
+html.haloOn body.dark #frame{border-color:#ffe6dce6;box-shadow:0 0 0 1px #1f375776}
+html.haloOn body #frame.fit{border-color:#f57461;background:#ff8b720b}
+html.haloOn body #frame.fit.press{background:#ff886021}
+#halo.down:after{scale:.76}
+#halo:after{content:"";position:absolute;border-radius:50%;box-sizing:border-box;width:7px;height:7px;background:#fa705a;border:1px solid #fff;box-shadow:0 1px 3px #17314e50}
+html.haloOn body dialog,html.haloOn body dialog *{cursor:auto!important}
+html.haloOn body dialog button,html.haloOn body dialog a{cursor:pointer!important}
+html.haloOn body dialog input{cursor:text!important}
+html:has(dialog[open]) #halo{display:none}
+}
+@media(prefers-reduced-motion:reduce){#frame{transition:none}}
+
+html.haloOn body input{cursor:text!important}html:has(input:hover) :is(#frame,#halo){display:none!important}
+</style></head>
+<body><img id="sky" alt=""><div class="veil"></div>
+<header><a class="brand" href="/"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a><a class="back" href="/">←　返回首页</a></header>
+<main><section class="panel" aria-labelledby="title"><div class="stamp" aria-hidden="true">✦</div>
+<div class="id" id="section">SIWU　/　MEMBER</div>
+<h1><span id="title">欢迎回来</span><i id="script">Hello!</i></h1>
+<div class="tabs"><button id="member" type="button">用户登录</button><button id="signup" type="button">注册账号</button></div>
+<div id="adminNote"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6ZM8 12l3 3 5-6"/></svg>仅限已有管理权限的账号</div>
+<form id="auth" method="post" action="/api/siwu/login" novalidate>
+<label for="username" id="userLabel">用户名或邮箱</label><div class="field"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><input type="text" name="username" id="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></div>
+<div id="registerFields" hidden><label for="email">邮箱</label><div class="field"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2ZM2 6l10 7 10-7"/></svg><input type="email" name="email" id="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required disabled></div><p class="hint">邮箱用于登录，不在个人资料中公开。</p></div>
+<label for="password">密码</label><div class="field"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" id="see" aria-label="显示密码" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div id="confirmRow" hidden><label for="confirm">确认密码</label><div class="field"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M9 15l2 2 4-4"/></svg><input id="confirm" name="password2" type="password" autocomplete="new-password" placeholder="再输入一次密码" disabled required></div></div>
+<p id="msg" role="status" aria-live="polite"></p>
+<button class="submit" type="submit"><span id="go">登录</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
+</form>
+<div class="end"><span id="prompt"></span><button id="swap"></button></div>
+</section></main>
+<footer style="justify-content:center"><span>© SIWU</span></footer>
+<script>
+const $=q=>document.querySelector(q),root=document.documentElement,fine=matchMedia('(pointer:fine)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+const form=$('#auth'),user=$('#username'),pwd=$('#password'),email=$('#email'),confirmPwd=$('#confirm'),msg=$('#msg'),submit=$('.submit')
+const params=new URLSearchParams(location.search)
+let next=''
+try{const url=new URL(params.get('next')||'/',location.origin);if(url.origin===location.origin&&url.pathname.startsWith('/')&&!url.pathname.startsWith('//')&&!/^\/login\/?$/.test(url.pathname)&&params.has('next'))next=url.href}catch{}
+const adminTarget=next&&/^\/admin(?:\/|$)/.test(new URL(next).pathname)
+let state='',busy=false,theme=null
+function wallpaper(){
+ if(!theme)return
+ const pool=(state==='admin'||document.body.classList.contains('night'))?theme.night:theme.day
+ const id=pool[0]||theme.day[0]||theme.night[0]
+ if(id)$('#sky').src='/api/siwu/images/'+id+'?size=large'
+}
+function display(show){
+ pwd.type=show?'text':'password'
+ $('#see').setAttribute('aria-pressed',String(show));$('#see').setAttribute('aria-label',show?'隐藏密码':'显示密码')
+}
+function render(mode){
+ if(busy)return
+ state=mode;const reg=mode==='register',admin=mode==='admin'
+ document.body.className=mode
+ const hour=new Date().getHours()
+ document.body.classList.toggle('night',!admin&&(hour<6||hour>=18))
+ wallpaper()
+ $('#section').textContent=admin?'SIWU　/　ADMIN':'SIWU　/　MEMBER'
+ $('#title').textContent=admin?'管理员登录':reg?'创建账号':'欢迎回来'
+ $('#script').textContent=admin?'Admin':reg?'Join!':'Hello!'
+ document.title=(admin?'管理员登录':reg?'注册账号':'用户登录')+' · 十五'
+ $('#go').textContent=reg?'注册并登录':admin?'进入控制台':'登录'
+ $('#userLabel').textContent=reg?'用户名':admin?'管理员账号':'用户名或邮箱'
+ user.placeholder=reg?'3–24 位字母、数字、下划线或短横线':admin?'输入管理员账号':'输入用户名或邮箱'
+ user.maxLength=reg?24:254
+ pwd.placeholder=reg?'至少 8 位':'输入密码';pwd.autocomplete=reg?'new-password':'current-password'
+ pwd.value='';confirmPwd.value='';display(false);msg.textContent=''
+ $('#registerFields').hidden=$('#confirmRow').hidden=email.disabled=confirmPwd.disabled=!reg
+ $('#signup').classList.toggle('selected',reg);$('#member').classList.toggle('selected',!reg)
+ $('#signup').setAttribute('aria-pressed',reg);$('#member').setAttribute('aria-pressed',!reg)
+ $('#prompt').textContent=reg?'已有账号？':'还没有账号？';$('#swap').textContent=reg?'去登录':'立即注册'
+ if(!reduced)$('.panel').animate([{opacity:.2,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:390,easing:'ease-out'})
+}
+function change(mode){
+ if(state===mode||busy)return
+ const url=new URL(location.href);url.searchParams.set('mode',mode)
+ if(mode==='register'&&user.value.includes('@')){email.value=user.value;user.value=''}
+ history.replaceState(null,'',url);render(mode)
+}
+$('#signup').onclick=()=>change('register');$('#member').onclick=()=>change('login')
+$('#swap').onclick=()=>change(state==='register'?'login':'register')
+$('#see').onclick=()=>display(pwd.type==='password')
+function enter(role){
+ if(role==='admin')location.replace(next||'/admin/')
+ else location.replace(!adminTarget&&next||'/account/')
+}
+function invalid(input,text){msg.textContent=text;input.focus()}
+form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return
+ const reg=state==='register',username=user.value.trim()
+ if(!username)return invalid(user,'请输入账号')
+ if(reg&&!/^[a-zA-Z0-9_-]{3,24}$/.test(username))return invalid(user,'用户名需为 3–24 位字母、数字、下划线或短横线')
+ if(reg&&(!email.validity.valid||!email.value.split('@')[1]?.includes('.')))return invalid(email,'请输入有效的邮箱地址')
+ if(!pwd.value)return invalid(pwd,'请输入密码')
+ if(reg&&pwd.value.length<8)return invalid(pwd,'密码至少 8 位')
+ if(reg&&pwd.value!==confirmPwd.value)return invalid(confirmPwd,'两次输入的密码不一致')
+ const body={username,password:pwd.value,portal:state}
+ if(reg)body.email=email.value.trim()
+ busy=true;submit.disabled=true;msg.textContent='';const label=$('#go').textContent;$('#go').textContent='请稍候…'
+ try{
+ const res=await fetch('/api/siwu/'+(reg?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await res.json()
+ if(res.ok&&data.authed){enter(data.role);return}
+ msg.textContent=data.error||'暂时无法登录，请稍后重试'
+ }catch{msg.textContent='连接失败，请检查网络后重试'}
+ busy=false;submit.disabled=false;$('#go').textContent=label
+}
+const requested=params.get('mode')
+render(['login','register','admin'].includes(requested)?requested:adminTarget?'admin':'login')
+fetch('/api/siwu/theme').then(r=>r.json()).then(t=>{theme=t;wallpaper()}).catch(()=>{})
+fetch('/api/siwu/session',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(!busy&&d.authed&&(state!=='admin'||d.role==='admin'))enter(d.role)}).catch(()=>{})
+if(fine){
+ const halo=document.createElement('div')
+ halo.id='halo';halo.setAttribute('aria-hidden','true');document.body.append(halo)
+ const outline=document.createElement('div')
+ outline.id='frame';outline.setAttribute('aria-hidden','true');document.body.append(outline)
+ let cx=0,cy=0,fx=0,fy=0,fw=24,fh=24,fr=12,task=0,active=null
+ function paint(){
+  task=0
+  if(!root.classList.contains('haloOn'))return
+  const el=document.elementFromPoint(cx,cy)?.closest('button:not(:disabled),a,input[type=range],summary,[role=button]')
+  const btn=el&&!el.closest('dialog')?el:null
+  let x=cx,y=cy,w=24,h=24,r=12
+  if(btn){
+   const b=btn.getBoundingClientRect()
+   x=b.left+b.width/2;y=b.top+b.height/2;w=b.width+8;h=b.height+8
+   const radius=getComputedStyle(btn).borderTopLeftRadius
+   r=radius.includes('%')?Math.min(w,h)/2:Math.min(w/2,h/2,parseFloat(radius)+4||12)
+   if(r<=4)r=Math.min(14,h/2)
+  }
+  if(btn!==active){active=btn;outline.classList.toggle('fit',!!btn)}
+  const ease=(a,b)=>reduced||Math.abs(a-b)<.18?b:a+(b-a)*.32
+  fw=ease(fw,w);fh=ease(fh,h);fr=ease(fr,r)
+  fx=btn||fw!==24?ease(fx,x):x;fy=btn||fh!==24?ease(fy,y):y
+  Object.assign(outline.style,{width:fw+'px',height:fh+'px',borderRadius:fr+'px',transform:'translate3d('+(fx-fw/2)+'px,'+(fy-fh/2)+'px,0)'})
+  if(btn||fw!==w||fh!==h||fr!==r||fx!==x||fy!==y)schedule()
+ }
+ function schedule(){if(!task)task=requestAnimationFrame(paint)}
+ addEventListener('scroll',schedule,{passive:true})
+ addEventListener('resize',schedule)
+ const off=()=>{root.classList.remove('haloOn');halo.className='';outline.className='';active=null;fw=fh=24;fr=12}
+ const move=e=>{
+  if(e.pointerType!=='mouse')return off()
+  halo.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'
+  cx=e.clientX;cy=e.clientY;if(!root.classList.contains('haloOn')){fx=cx;fy=cy}root.classList.add('haloOn');schedule()
+ }
+ document.addEventListener('pointermove',move,{passive:true})
+ document.addEventListener('pointerover',move,{passive:true})
+ document.addEventListener('pointerdown',e=>{move(e);halo.classList.add('down');outline.classList.add('press')})
+ addEventListener('pointerup',()=>{halo.classList.remove('down');outline.classList.remove('press')})
+ document.addEventListener('pointerleave',off)
+ addEventListener('blur',off)
+ addEventListener('keydown',e=>{if(e.key==='Tab')off()})
+}
+
+</script></body></html>
+

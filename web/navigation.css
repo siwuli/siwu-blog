@@ -1,0 +1,27 @@
+header{--navInk:#213954;--navPaper:#fffcf6f5;--navSoft:#233e5310;--navHot:#bf4836;--navAccent:#ff7861;--navEdge:#ffffffdf;--navOn:#fff;--navSel:#213954;--navSize:clamp(14px,1vw,23px)}
+.dark header{--navInk:#f6f8ff;--navPaper:#182941f7;--navSoft:#ffffff12;--navHot:#ffab98;--navEdge:#ffffff40;--navOn:#16273d;--navSel:#fff3e8}
+header .routebar[hidden],header .routebar [hidden],header #siteMap[hidden]{display:none!important}
+header nav.routebar{position:absolute;left:50%;top:50%;translate:-50% -50%;right:auto;display:flex;flex-direction:row;align-items:center;width:max-content;max-width:none;gap:.15em;padding:.4em;border-radius:1.45em;font-size:var(--navSize);color:var(--navInk);border:1px solid var(--navEdge);box-shadow:0 9px 30px #1d36501c,inset 0 1px #ffffff70}
+header nav.routebar a.routeLink,header nav.routebar button.mapToggle,header #siteMap a.mapLink{display:flex;align-items:center;justify-content:center;gap:.55em;padding:.82em 1.18em;line-height:1.2;font-size:1em;font-weight:600;border-radius:1.05em;white-space:nowrap;background:transparent;color:inherit;transition:background .22s,color .22s;transform:none;filter:none}
+header nav.routebar svg,#siteMap svg{width:1.23em;height:1.23em;flex:none;stroke-width:1.85;transition:transform .28s}
+header nav.routebar :is(a,button):hover svg,header #siteMap a.mapLink:hover svg{transform:translateY(-2px) rotate(-9deg)}
+header nav.routebar a.routeLink:hover,header nav.routebar button.mapToggle:hover,header #siteMap a.mapLink:hover,header #siteMap a.mapLink:focus-visible{background:var(--navSoft);color:var(--navHot)}
+header nav.routebar a.routeLink[aria-current],header nav.routebar button.mapToggle.containsPage{color:var(--navOn);background:var(--navSel)}
+header nav.routebar a.routeLink[aria-current] svg{color:var(--navAccent)}
+header nav.routebar button.mapToggle{position:relative;margin-left:.6em}
+header nav.routebar button.mapToggle:before{content:"";position:absolute;left:-.39em;width:1px;height:1.3em;background:currentColor;opacity:.2}
+header nav.routebar button.mapToggle svg{color:var(--navHot)}
+header nav.routebar button.mapToggle[aria-expanded=true]{background:#ff7a6026;color:var(--navHot)}
+header nav.routebar button.mapToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+header #siteMap{position:absolute;z-index:9;top:calc(100% + 1.45em);left:50%;translate:-50% 0;display:grid;grid-template-columns:1.45fr 1fr;gap:1.5em;padding:1.3em;width:min(56em,91vw);max-height:calc(100dvh - 145px);overflow:auto;overscroll-behavior:contain;border-radius:1.8em;color:var(--navInk);font-size:var(--navSize);background:var(--navPaper);border:1px solid var(--navEdge);backdrop-filter:blur(32px);box-shadow:0 25px 65px #10284030}
+.mapGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+.mapGroup h3{font-size:.88em;color:var(--navHot);letter-spacing:.13em;padding:.6em 1em;margin:0 0 .6em;border-bottom:1px solid var(--navSoft)}
+header #siteMap a.mapLink{justify-content:flex-start;padding:.88em;gap:.85em;white-space:normal;overflow-wrap:anywhere}
+header #siteMap a[aria-current]{color:var(--navHot)}
+header #siteMap a[aria-current]:after{content:"✦";margin-left:auto}
+.mapCover{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.35em;isolation:isolate;overflow:hidden;border-radius:1.25em;color:white!important;padding:1.6em;background:#243855;min-height:17em;max-height:28em}
+.mapCover img,.mapCover:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.mapCover:before{content:"";z-index:-1;background:linear-gradient(transparent 26%,#10253ce8)}
+.mapCover b{font-size:1.65em}.mapCover span{font-size:.95em}
+@media(max-width:1100px){header nav.routebar a.routeLink,header nav.routebar button.mapToggle{padding:.77em .92em}}
+@media(max-width:900px){header .tools #menu{display:grid;place-items:center}header #siteMap{width:min(620px,91vw);grid-template-columns:1fr;gap:10px;top:calc(100% + 12px);padding:14px;max-height:calc(100dvh - 105px)}.mapCover{min-height:140px;padding:16px}.mapCover b{font-size:18px}.mapCover img{object-position:50% 38%}.mapGroups{gap:6px}header #siteMap a.mapLink{padding:13px 9px;gap:9px}.mapGroup h3{padding-left:9px}}

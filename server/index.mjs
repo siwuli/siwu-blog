@@ -18,7 +18,7 @@
  *
  * shortcut: 索引是单文件 JSON + 进程内串行写，几万条以内够用；再多换 SQLite。
  */
-import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
@@ -47,6 +47,12 @@ const WALL_FILE = path.join(DATA_DIR, "wall.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const AVATAR_DIR = path.join(DATA_DIR, "avatar");
 const LEGACY_AUTH = path.join(DATA_DIR, "auth.json");
+// 访客 / 访问量：页面打开时 POST 一次，UV 用 IP+UA 的哈希去重（不种 cookie、不存 IP 原文）
+const VISITS_FILE = path.join(DATA_DIR, "visits.json");
+const VISIT_MAX = 200000;
+let visits = { pv: 0, uv: [] };
+let uvSet = new Set();
+let visitTimer = 0;
 
 // 派生尺寸：列表用小图，点开中图，看大图
 const SIZES = { thumb: 640, small: 1280, large: 2048 };
@@ -92,6 +98,15 @@ const saveLinks = () => atomicWrite(LINKS_FILE, JSON.stringify(links));
 const saveTheme = () => atomicWrite(THEME_FILE, JSON.stringify(theme));
 const saveWall = () => atomicWrite(WALL_FILE, JSON.stringify(wall));
 const saveUsers = () => atomicWrite(USERS_FILE, JSON.stringify(store));
+// 访问量翻得比照片墙勤，攒两秒再写一次盘
+function flushVisits() {
+	if (visitTimer) return;
+	visitTimer = setTimeout(() => {
+		visitTimer = 0;
+		void atomicWrite(VISITS_FILE, JSON.stringify(visits));
+	}, 2000);
+	visitTimer.unref?.();
+}
 
 /* ---------- 账号 ---------- */
 
@@ -357,6 +372,30 @@ async function handle(req, res) {
 	const route = p.slice(PREFIX.length) || "/";
 
 	if (route === "/health") return sendJson(res, 200, { ok: true });
+
+	/* ---- 访客 / 访问量 ---- */
+
+	if (route === "/visit" && method === "POST") {
+		// sendBeacon 发的 body 不用读，倒掉就算
+		req.resume();
+		const key = createHash("sha256")
+			.update(`${clientIp(req)}|${String(req.headers["user-agent"] || "")}`)
+			.digest("hex")
+			.slice(0, 16);
+		visits.pv += 1;
+		// shortcut: UV 只留哈希不设过期，超过 20 万条就不再记新的；再多换 SQLite
+		if (!uvSet.has(key) && uvSet.size < VISIT_MAX) {
+			uvSet.add(key);
+			visits.uv.push(key);
+		}
+		flushVisits();
+		res.writeHead(204, { "Cache-Control": "no-store" });
+		return res.end();
+	}
+
+	if (route === "/visits" && method === "GET") {
+		return sendJson(res, 200, { uv: uvSet.size, pv: visits.pv });
+	}
 
 	/* ---- 账号 ---- */
 
@@ -737,6 +776,10 @@ if (!Array.isArray(theme.night)) theme.night = [];
 wall = await readJson(WALL_FILE, wall);
 if (!Array.isArray(wall.items)) wall.items = [];
 await loadUsers();
+visits = await readJson(VISITS_FILE, visits);
+if (!Array.isArray(visits.uv)) visits.uv = [];
+visits.pv = Number(visits.pv) || 0;
+uvSet = new Set(visits.uv.slice(-VISIT_MAX));
 
 createServer((req, res) => {
 	handle(req, res).catch((e) => {
