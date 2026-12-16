@@ -204,7 +204,7 @@ button:active{scale:.98}
 #film{height:auto}.pin{height:auto;position:relative;gap:30px}#strip{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:15px}.print{position:relative;inset:auto;translate:none;width:100%;transform:none!important}.meter{display:none}
 }
 </style><style>html:has(dialog[open]) :is(#ring,#nib){display:none}html.pen body dialog input{cursor:text!important}.focus #comet{display:none}#flight{z-index:13}</style><div id="intro" aria-label="加载中"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg><b>SIWU</b><span></span></div><canvas id="dust"></canvas><img id="scene" alt=""><div class="veil"></div>
-<div class="wrap"><link rel="stylesheet" href="/navigation.css?v=20261213"><style>:root{--paper:#fff9f0;--navy:#203851;--sun:#ff735a}
+<div class="wrap"><link rel="stylesheet" href="/navigation.css?v=dest2"><style>:root{--paper:#fff9f0;--navy:#203851;--sun:#ff735a}
 .wrap{overflow:clip}
 #intro b{font-size:clamp(42px,5vw,86px)}
 #intro svg{width:50px;height:50px;margin-bottom:12px;color:#f66951;animation:flipIcon .74s infinite alternate}
@@ -377,7 +377,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 <h1>十五<span class="spark">✦</span><svg class="sign" viewBox="0 0 180 90"><path d="M63 22C85 -9 16 14 12 31S78 49 54 65C28 82 -9 61 22 56M53 56L78 39Q57 73 85 53L99 38Q81 76 111 44Q102 72 129 38Q127 52 115 53M133 40Q114 76 150 40Q136 72 172 46M83 29l3 -4M30 83Q93 64 159 70"/></svg></h1>
 <p>哪里有人喜欢孤独，<br>不过是不喜欢失望。</p>
 <div class="social"><a class="primary" href="/blog/">进入文章 <i data-i="arrow"></i></a><a href="https://github.com/" aria-label="GitHub" data-i="git"></a><a href="mailto:hello@example.com" aria-label="邮件" data-i="mail"></a><a href="/rss.xml" aria-label="RSS" data-i="rss"></a></div></div>
-<div class="walltools"><button class="cta" id="focus" aria-label="查看纯壁纸" title="查看纯壁纸"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button class="cta" id="random" aria-label="随机换一张壁纸"><i data-i="shuffle"></i>随机壁纸</button></div><button id="mini" class="cta" aria-label="播放或暂停音乐"><img alt="">使一颗心免于哀伤<i><em></em><em></em><em></em><em></em><em></em></i></button><button id="down">SCROLL<svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7"/></svg></button></main><div class="wayline" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#ff7159" stroke="#fff6ea" stroke-width="1.4" d="M2 5 46 24 2 43 10 27 35 24 10 21Z"/><path fill="#28465e" stroke="none" d="M11 27 16 35 18 27 35 24Z"/></svg></div>
+<div class="walltools"><button class="cta" id="focus" hidden aria-label="查看纯壁纸" title="查看纯壁纸"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button class="cta" id="random" hidden aria-label="随机换一张壁纸"><i data-i="shuffle"></i>随机壁纸</button></div><button id="mini" class="cta" aria-label="播放或暂停音乐"><img alt="">使一颗心免于哀伤<i><em></em><em></em><em></em><em></em><em></em></i></button><button id="down">SCROLL<svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7"/></svg></button></main><div class="wayline" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#ff7159" stroke="#fff6ea" stroke-width="1.4" d="M2 5 46 24 2 43 10 27 35 24 10 21Z"/><path fill="#28465e" stroke="none" d="M11 27 16 35 18 27 35 24Z"/></svg></div>
 <nav id="stops" aria-label="首页章节"></nav>
 <section id="bio" class="journeySection">
  <div class="airType" aria-hidden="true">HELLO, SIWU</div>
@@ -457,20 +457,8 @@ shuffle:'M3 6h3c4 0 8 12 12 12h3m-3-3 3 3-3 3M3 18h3l3-3m6-7 2-2h4l-3-3m3 3-3 3'
 function icon(k){return '<svg viewBox="0 0 24 24" style="display:block"><path d="'+icons[k]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
 const api='/api/siwu/',photo=(id,size='thumb')=>api+'images/'+id+'?size='+size
-const bg=$('#scene'),random=$('#random'),night=new Date().getHours()<6||new Date().getHours()>=18
-let pool=[],current='',thumbs=[],posts=[]
-const pick=a=>a[Math.floor(Math.random()*a.length)]
-async function change(src){
- if(!src)return
- random.disabled=true
- try{const img=new Image();img.src=src;await img.decode();current=src;bg.classList.toggle('center',src.includes('00000000')||src.includes('00000000'));if(bg.src&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const old=bg.cloneNode();old.id='';old.style.cssText=getComputedStyle(bg).cssText
- Object.assign(old.style,{position:'fixed',inset:'0',width:'100%',height:'100%',objectFit:'cover',objectPosition:getComputedStyle(bg).objectPosition,transform:bg.style.transform,zIndex:-2})
- bg.after(old);old.animate([{clipPath:'polygon(0 0,130% 0,100% 100%,0 100%)'},{clipPath:'polygon(0 0,0 0,-30% 100%,0 100%)'}],{duration:900,easing:'cubic-bezier(.7,0,.2,1)'}).finished.then(()=>old.remove())
- }bg.src=src}
- catch{random.textContent='加载失败，重试'}finally{random.disabled=false}
-}
-random.onclick=()=>change(pick(pool.filter(x=>x!==current)))
+const bg=$('#scene')
+let thumbs=[],posts=[]
 const postCovers={}
 function render(el,items){
  el.replaceChildren()
@@ -514,12 +502,8 @@ function render(el,items){
 }
 async function init(){
  
- document.body.classList.toggle('dark',night)
+ document.body.classList.toggle('dark',(()=>{const x=sessionStorage.getItem('siwu-tone'),h=new Date().getHours();return x?x==='dark':h<6||h>=18})())
  const get=path=>fetch(api+path).then(r=>r.json())
- get('theme').then(({day,night:n})=>{
- pool=Array.from(new Set([...day,...n])).map(id=>photo(id,'large'));const first=night?n:day
- random.hidden=pool.length<2;random.style.display=random.hidden?'none':'flex';change(first.length?photo(pick(first),'large'):pick(pool))
- }).catch(()=>random.style.display='none')
  const data=await get('images?limit=12').catch(()=>({images:[]}))
  thumbs=data.images.map(i=>photo(i.id))
  if(!thumbs.length)thumbs=['/assets/music/cover/cover.webp']
@@ -545,7 +529,7 @@ fetch('/rss.xml').then(r=>r.text()).then(xml=>{
  }).filter(p=>p[1])
  if(fresh.length){posts=fresh;if(thumbs.length)render($('#posts'),posts.slice(0,4))}
 }).catch(()=>{})
-$('#mode').onclick=()=>document.body.classList.toggle('dark')
+
 $('#menu').onclick=()=>$('nav').classList.toggle('open')
 $('#search').onclick=()=>{$('dialog:not(#viewer)').showModal();$('#query').value='';$('#query').oninput()}
 $('#query').oninput=()=>render($('#results'),posts.filter(p=>p.join(' ').toLowerCase().includes($('#query').value.trim().toLowerCase())))
@@ -642,19 +626,6 @@ function frame(now){
  burst.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.07;p.t-=.032;star(p.x,p.y,p.r*p.t,Math.max(0,p.t),i%2?'#ff735d':'#fff')})
 }
 if(!reduced)requestAnimationFrame(frame)
-let manual=false
-$('#mode').addEventListener('click',()=>manual=true)
-function tint(){
- if(manual||!bg.naturalWidth)return
- const c=document.createElement('canvas');c.width=c.height=12
- const g=c.getContext('2d')
- g.drawImage(bg,0,0,12,12)
- const rgb=g.getImageData(0,0,12,12).data
- let lum=0
- for(let i=0;i<rgb.length;i+=4)lum+=.21*rgb[i]+.72*rgb[i+1]+.07*rgb[i+2]
- document.body.classList.toggle('dark',lum<144*135)
-}
-bg.addEventListener('load',tint);tint()
 $('.hero').addEventListener('click',e=>{
  if(e.target!==$('.hero')||reduced||document.body.classList.contains('focus'))return
  const paper=$('.brand svg').cloneNode(true),pos=jet.getBoundingClientRect()
@@ -705,7 +676,8 @@ function applyHome(h){
  fillFilm(h.gallery.map(id=>photo(id,'small')))
  window.ScrollTrigger?.refresh()
 }
-fetch(api+'homepage',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(applyHome).catch(()=>{
+window.siwuHomepage=fetch(api+'homepage',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})
+window.siwuHomepage.then(applyHome).catch(()=>{
  if(!photos.length)fetch(api+'images?limit=5').then(r=>r.json()).then(d=>fillFilm(d.images.map(a=>photo(a.id,'small')))).catch(()=>film.hidden=true)
 })
 
@@ -934,4 +906,4 @@ if(!reduced&&window.gsap&&window.ScrollTrigger){
  enterScene(desk,'top 94%','top 25%').from('#shelf',{y:80,opacity:0})
  enterScene(letter,'top 92%','top 12%').fromTo('.flap',{rotationX:0},{rotationX:175,duration:.5}).fromTo('.pocket',{scaleY:1},{scaleY:.34,duration:.6},.2).fromTo(mail,{yPercent:20,rotation:3,opacity:0},{yPercent:-20,rotation:0,opacity:1,duration:.8},.26).from('.stamp',{scale:1.8,opacity:0,duration:.2},.95)
 }
-</script><script src="/navigation.js"></script></html>
+</script><script src="/navigation.js?v=dest2"></script><script defer src="/wallpaper.js?v=1"></script></html>

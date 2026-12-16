@@ -122,7 +122,7 @@ html.haloOn body dialog input{cursor:text!important}
 html:has(dialog[open]) #halo{display:none}
 }
 @media(prefers-reduced-motion:reduce){#frame{transition:none}}
-</style></head><body><img id="sky" alt=""><div class="wash"></div><div id="progress"></div><link rel="stylesheet" href="/navigation.css"><header>
+</style></head><body><img id="sky" alt=""><div class="wash"></div><div id="progress"></div><link rel="stylesheet" href="/navigation.css?v=dest2"><header>
 <a class="brand" href="/"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a>
 <nav><a href="/">首页</a><a href="/blog/">文章</a><a class="active" aria-current="page" href="/album/">相册</a><a href="/booknav/">导航</a><a href="/about/">关于</a></nav>
 <div class="tools"><button id="search" aria-label="搜索文章" data-i="search"></button><button id="mode" aria-label="切换明暗" data-i="moon"></button><button id="shuffle" aria-label="随机壁纸" data-i="shuffle" hidden></button><button id="menu" aria-label="导航菜单" data-i="menu"></button></div></header><main class=""><div class="kicker">SIWU　/　SNAPSHOTS</div><div class="heading"><h1>相册</h1><i>Snapshots</i></div><div class="line"><div class="chips"></div><button id="layout" class="pill">整齐网格</button></div><div id="wall" class="gallery">正在加载相册…</div><dialog id="zoom" data-lenis-prevent><img id="big" alt=""><div class="pageEnd"><button id="left" aria-label="上一张">←</button><span id="counter"></span><button id="right" aria-label="下一张">→</button><a id="full" target="_blank" rel="noopener">原图 ↗</a><button data-close aria-label="关闭">✕</button></div></dialog></main><footer>© 2026 SIWU<a href="/login">登录</a></footer><button class="pill" id="up" aria-label="回到顶部" hidden>↑</button>
@@ -150,19 +150,8 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,fine=matchMe
 const smooth=!reduced&&window.Lenis?new Lenis({autoRaf:true,lerp:.11}):null
 const base='/',api='/api/siwu/',pic=(id,size='thumb')=>api+'images/'+id+'?size='+size
 const get=key=>fetch(api+key).then(r=>{if(!r.ok)throw Error();return r.json()})
-const hour=new Date().getHours(),night=hour<6||hour>=18
-document.body.classList.toggle('dark',sessionStorage.getItem('siwu-tone')?sessionStorage.getItem('siwu-tone')==='dark':night)
-$('#mode').onclick=()=>sessionStorage.setItem('siwu-tone',document.body.classList.toggle('dark')?'dark':'light')
+document.body.classList.toggle('dark',(()=>{const x=sessionStorage.getItem('siwu-tone'),h=new Date().getHours();return x?x==='dark':h<6||h>=18})())
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
-get('theme').then(t=>{
- const all=[...new Set([...t.day,...t.night])],group=night?t.night:t.day
- let id=group[0]||all[0]
- if(id)$('#sky').src=pic(id,'large')
- if(all.length>1){
- $('#shuffle').hidden=false
- $('#shuffle').onclick=()=>{const options=all.filter(i=>i!==id);id=options[Math.floor(Math.random()*options.length)];$('#sky').src=pic(id,'large')}
- }
-}).catch(()=>{})
 const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e}
 function reveal(items){
  if(reduced)return
@@ -318,4 +307,4 @@ if(fine){
  addEventListener('blur',off)
  addEventListener('keydown',e=>{if(e.key==='Tab')off()})
 }
-</script></body><script src="/navigation.js"></script></html>
+</script><script defer src="/wallpaper.js?v=1"></script></body><script src="/navigation.js?v=dest2"></script></html>

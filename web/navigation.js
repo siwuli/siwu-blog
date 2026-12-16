@@ -1,18 +1,17 @@
 (()=>{
 const base='/'
 const sections=[
- {label:'首页',icon:'home',url:base,group:'站内',cover:18,caption:'回到十五的主页'},
- {label:'文章',icon:'pen',url:base+'blog/',group:'站内',cover:19,caption:'随笔、设计与运维'},
- {label:'相册',icon:'pic',url:base+'album/',group:'站内',cover:8,caption:'随手拍的，随手存的'},
- {label:'书签',icon:'book',url:base+'booknav/',group:'站内',cover:2,caption:'常去的网站和工具'},
- {label:'关于',icon:'user',url:base+'about/',group:'站内',cover:18,caption:'关于十五和这个站'},
- {label:'时间归档',icon:'calendar',url:base+'archive/',group:'站内',cover:5,caption:'按时间翻阅文章',extra:true},
- {label:'RSS 订阅',icon:'rss',url:'/rss.xml',group:'订阅与联系',cover:19,caption:'用阅读器订阅文章',extra:true},
- {label:'GitHub',icon:'code',url:'https://github.com/',group:'订阅与联系',cover:6,caption:'SIWU 的代码主页',extra:true},
- {label:'哔哩哔哩',icon:'tv',url:'https://www.bilibili.com/',group:'订阅与联系',cover:10,caption:'视频与日常',extra:true},
- {label:'写邮件',icon:'mail',url:'mailto:hello@example.com',group:'订阅与联系',cover:18,caption:'hello@example.com',extra:true}
+ {label:'首页',icon:'home',url:base,group:'站内',caption:'回到十五的主页'},
+ {label:'文章',icon:'pen',url:base+'blog/',group:'站内',caption:'随笔、设计与运维'},
+ {label:'相册',icon:'pic',url:base+'album/',group:'站内',caption:'随手拍的，随手存的'},
+ {label:'书签',icon:'book',url:base+'booknav/',group:'站内',caption:'常去的网站和工具'},
+ {label:'关于',icon:'user',url:base+'about/',group:'站内',caption:'关于十五和这个站'},
+ {label:'时间归档',icon:'calendar',url:base+'archive/',group:'站内',caption:'按时间翻阅文章',extra:true},
+ {label:'RSS 订阅',icon:'rss',url:'/rss.xml',group:'订阅与联系',caption:'用阅读器订阅文章',extra:true},
+ {label:'GitHub',icon:'code',url:'https://github.com/',group:'订阅与联系',caption:'代码与开源项目',extra:true},
+ {label:'哔哩哔哩',icon:'tv',url:'https://www.bilibili.com/',group:'订阅与联系',caption:'视频与日常',extra:true},
+ {label:'写邮件',icon:'mail',url:'mailto:hello@example.com',group:'订阅与联系',caption:'打开邮件应用',extra:true}
 ]
-const covers=["00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000000"]
 const paths={
  home:'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  pen:'M4 20l1-5L17 3q1-1 3 1t1 3L9 19ZM14 6l4 4M13 21h8',
@@ -31,21 +30,59 @@ const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[k]||
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
 const header=document.querySelector('header'),nav=header.querySelector('nav'),menu=header.querySelector('#menu')
 nav.className='routebar';nav.replaceChildren();nav.setAttribute('aria-label','主导航')
-const panel=el('section','mapSheet'),groups=el('div','mapGroups'),preview=el('a','mapCover'),art=new Image(),name=el('b',''),caption=el('span',''),toggle=el('button','mapToggle')
+const panel=el('section','mapSheet'),groups=el('div','mapGroups'),preview=el('a','mapCover'),name=el('b',''),caption=el('span',''),toggle=el('button','mapToggle')
 panel.hidden=true;panel.id='siteMap';panel.setAttribute('data-lenis-prevent','');panel.setAttribute('aria-label','探索站点')
-art.alt='';preview.append(art,name,caption);panel.append(groups,preview);header.append(panel)
+const info={
+ home:['主页','#375875','#e6aaa0'],
+ pen:['文章列表','#513f64','#fac08a'],
+ pic:['浏览相册','#146960','#b0ddbf'],
+ book:['站点收藏','#86502f','#ffce89'],
+ user:['关于十五','#644376','#e6bbe5'],
+ calendar:['历史文章','#41567b','#accef7'],
+ rss:['订阅源','#a34d18','#ffbd70'],
+ code:['访问主页','#273e58','#99c3f4'],
+ tv:['访问空间','#933a60','#ffa0b9'],
+ mail:['发送邮件','#335b86','#ffcc9e']
+}
+const poster=el('div','mapPoster'),mark=el('div','mapMark'),kind=el('small','mapKind'),dest=el('span','mapAddress')
+poster.setAttribute('aria-hidden','true')
+poster.append(mark)
+preview.append(poster,kind,name,caption,dest)
+panel.append(groups,preview);header.append(panel)
 toggle.innerHTML=svg('grid')+'探索';toggle.setAttribute('aria-controls',panel.id);menu.setAttribute('aria-controls',panel.id)
 const current=sections.find(s=>s.url===location.pathname)||sections.find(s=>location.pathname.startsWith(base+'posts/')&&s.url===base+'blog/')
 let visible=false,last=null
 function display(item){
  if(!item||last===item)return
  last=item
- art.src='/api/siwu/images/'+(covers[item.cover]||covers[18])+'?size=thumb'
- name.textContent=item.label+' ↗';caption.textContent=item.caption||'';preview.href=item.url
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)art.animate([{opacity:.55,transform:'scale(1.07)'},{opacity:1,transform:'scale(1)'}],{duration:340,easing:'ease-out'})
+ const [action,bg,accent]=info[item.icon]
+ const u=new URL(item.url,location.origin)
+ preview.style.setProperty('--routeBg',bg);preview.style.setProperty('--routeInk',accent)
+ preview.dataset.place=item.icon
+ mark.innerHTML=svg(item.icon)
+ kind.textContent=action
+ name.textContent=item.label+' ↗'
+ caption.textContent=item.caption||''
+ dest.textContent=u.protocol==='mailto:'?u.pathname:u.hostname+u.pathname.replace(/\/$/,'')
+ preview.href=item.url
+ preview.setAttribute('aria-label',item.label+'，'+dest.textContent)
+ for(const a of groups.querySelectorAll('a'))a.classList.toggle('previewing',a.dataset.place===item.icon)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)mark.animate([{opacity:0,transform:'scale(.8) rotate(-15deg)'},{opacity:1,transform:'scale(1) rotate(-6deg)'}],{duration:290,easing:'ease-out'})
 }
+function contacts(data){
+ for(const item of sections){
+   if(item.icon==='mail'&&data.email){item.url='mailto:'+data.email;item.caption='打开邮件应用'}
+   if(item.icon==='code'&&data.github){item.url=data.github;item.caption='代码与开源项目'}
+   if(item.icon==='tv'&&data.bilibili)item.url=data.bilibili
+   if(!['mail','code','tv'].includes(item.icon))continue
+   const link=groups.querySelector('[data-place="'+item.icon+'"]')
+   if(link)link.href=item.url
+ }
+ if(last){const selected=last;last=null;display(selected)}
+}
+
 function link(item,cls){
- const a=el('a',cls);a.href=item.url;a.innerHTML=svg(item.icon);a.append(el('span','',item.label))
+ const a=el('a',cls);a.href=item.url;a.dataset.place=item.icon;a.innerHTML=svg(item.icon);a.append(el('span','',item.label))
  if(item===current)a.setAttribute('aria-current','page')
  a.addEventListener('click',()=>setOpen(false))
  return a
@@ -90,5 +127,7 @@ document.addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('focusin',e=>{if(visible&&!header.contains(e.target))setOpen(false)})
-setOpen(false);fit();new ResizeObserver(fit).observe(header.querySelector('.tools'));addEventListener('resize',fit)
+const data=window.siwuHomepage||fetch('/api/siwu/homepage',{cache:'no-store'}).then(r=>r.json())
+ data.then(contacts).catch(()=>{})
+ setOpen(false);fit();new ResizeObserver(fit).observe(header.querySelector('.tools'));addEventListener('resize',fit)
 })()

@@ -124,7 +124,9 @@ let state='',busy=false,theme=null
 function wallpaper(){
  if(!theme)return
  const pool=(state==='admin'||document.body.classList.contains('night'))?theme.night:theme.day
- const id=pool[0]||theme.day[0]||theme.night[0]
+ const other=pool===theme.day?theme.night:theme.day
+ const id=pool.find(key=>!other.includes(key))
+ $('#sky').removeAttribute('src')
  if(id)$('#sky').src='/api/siwu/images/'+id+'?size=large'
 }
 function display(show){
@@ -136,7 +138,7 @@ function render(mode){
  state=mode;const reg=mode==='register',admin=mode==='admin'
  document.body.className=mode
  const hour=new Date().getHours()
- document.body.classList.toggle('night',!admin&&(hour<6||hour>=18))
+ document.body.classList.toggle('night',!admin&&(()=>{const x=sessionStorage.getItem('siwu-tone'),h=new Date().getHours();return x?x==='dark':h<6||h>=18})())
  wallpaper()
  $('#section').textContent=admin?'SIWU　/　ADMIN':'SIWU　/　MEMBER'
  $('#title').textContent=admin?'管理员登录':reg?'创建账号':'欢迎回来'
