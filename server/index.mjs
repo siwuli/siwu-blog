@@ -398,6 +398,120 @@ function checkHome(body){
 let homeWriting=false;
 
 
+// Music library, independent of the public photo album.
+const MUSIC_DIR=path.join(DATA_DIR,'music'), TRACK_FILE=path.join(MUSIC_DIR,'playlist.json');
+await mkdir(MUSIC_DIR,{recursive:true});
+let library={rev:0,tracks:[]},writingTrack=false;
+try{library=JSON.parse(await readFile(TRACK_FILE,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+const publicPlaylist=()=>({tracks:library.tracks.filter(t=>t.live).map(({id,title,artist,art})=>({id,title,artist,art}))});
+function audioType(b){
+ const head=b.toString('latin1',0,12)
+ if(b.length<64)throw bad('音频文件不完整',415)
+ if(head.startsWith('ID3')||(b[0]===255&&(b[1]&0xe6)===0xe2))return 'audio/mpeg'
+ if(head.startsWith('fLaC'))return 'audio/flac'
+ if(head.startsWith('RIFF')&&head.endsWith('WAVE'))return 'audio/wav'
+ if(head.startsWith('OggS'))return 'audio/ogg'
+ if(head.slice(4,8)==='ftyp'&&/^(M4A |isom|mp4[12])$/.test(head.slice(8)))return 'audio/mp4'
+ throw bad('支持 MP3、M4A、FLAC、OGG 和 WAV 音频',415)
+}
+async function serveTrack(req,res,item,cover){
+ const disk=path.join(MUSIC_DIR,cover?item.art+'.webp':item.id+'.audio')
+ const {size}=await stat(disk)
+ let start=0,end=size-1
+ const range=req.headers.range
+ const headers={'Content-Type':cover?'image/webp':item.mime,'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','Cache-Control':'private, no-store'}
+ if(range){
+  const parts=/^bytes=(\d*)-(\d*)$/.exec(range)
+  if(parts&&parts[1]){
+   start=Number(parts[1]);if(parts[2])end=Math.min(end,Number(parts[2]))
+  }else if(parts&&parts[2])start=Math.max(0,size-Number(parts[2]))
+  else start=size
+  if(start>end||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)){
+   res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()
+  }
+  headers['Content-Range']='bytes '+start+'-'+end+'/'+size
+ }
+ headers['Content-Length']=end-start+1
+ res.writeHead(range?206:200,headers)
+ if(req.method==='HEAD')return res.end()
+ const stream=createReadStream(disk,{start,end})
+ res.on('close',()=>stream.destroy())
+ stream.on('error',()=>res.destroy()).pipe(res)
+}
+async function tracksRoute(req,res,route,me){
+ const admin=me?.role==='admin',method=req.method
+ if(route==='/music'&&method==='GET')return sendJson(res,200,publicPlaylist())
+ const asset=/^\/music\/([a-f0-9-]{36})\/(cover|audio)$/.exec(route)
+ if(asset&&(method==='GET'||method==='HEAD')){
+  const t=library.tracks.find(t=>t.id===asset[1]),cover=asset[2]==='cover'
+  if(!t||(!t.live&&!admin)||(cover&&!t.art))throw bad('没有这首曲目',404)
+  return serveTrack(req,res,t,cover)
+ }
+ if(!admin)throw bad('需要管理员登录',401)
+ if(route!=='/music/library')throw bad('没有这个接口',404)
+ if(method==='GET')return sendJson(res,200,library)
+ if(method!=='POST')throw bad('操作不支持',405)
+ if(req.headers['x-siwu-music']!=='1')throw bad('无效的请求',400)
+ if(writingTrack)throw bad('正在保存其他修改，请稍后再试',409)
+ writingTrack=true
+ const pending=[],retired=[]
+ try{
+  const max=46*1024*1024
+  if(Number(req.headers['content-length'])>max)throw bad('文件太大',413)
+  const type=req.headers['content-type']||''
+  if(!type.startsWith('multipart/form-data;'))throw bad('请求格式不对')
+  const bytes=await readBody(req,max)
+  const form=await new Response(bytes,{headers:{'content-type':type}}).formData().catch(()=>{throw bad('上传内容不完整')})
+  const get=k=>form.get(k)
+  if(get('rev')!==String(library.rev))throw bad('歌单已更新，请刷新页面',409)
+  const tracks=structuredClone(library.tracks),action=get('action')
+  const i=tracks.findIndex(t=>t.id===get('id'))
+  if(action!=='add'&&i<0)throw bad('找不到曲目',404)
+  const item=i<0?{id:randomUUID(),art:''}:tracks[i]
+  if(action==='add'||action==='edit'){
+   item.title=clean(get('title'),88);item.artist=clean(get('artist'),80);item.live=get('live')==='1'
+   if(!item.title)throw bad('请填写曲名')
+   if(action==='add'){
+    if(tracks.length>=200)throw bad('曲目数量已达上限')
+    const file=get('audio')
+    if(!(file instanceof File)||!file.size||file.size>40*1024*1024)throw bad('请选择 40 MB 以内的音频')
+    const buf=Buffer.from(await file.arrayBuffer())
+    item.mime=audioType(buf)
+    pending.push([item.id+'.audio',buf]);tracks.push(item)
+   }
+   const image=get('image')
+   if(image instanceof File&&image.size){
+    if(image.size>5*1024*1024)throw bad('请上传 5 MB 以内的封面')
+    const buf=await sharp(Buffer.from(await image.arrayBuffer()),{limitInputPixels:30000000}).rotate().resize(720,720,{fit:'cover'}).webp({quality:88}).toBuffer().catch(()=>{throw bad('无法读取封面')})
+    if(item.art)retired.push(item.art+'.webp')
+    item.art=randomUUID();pending.push([item.art+'.webp',buf])
+   }else if(item.art&&get('clear')==='1'){
+    retired.push(item.art+'.webp');item.art=''
+   }
+  }else if(action==='toggle')item.live=!item.live
+  else if(action==='remove'){
+   tracks.splice(i,1);retired.push(item.id+'.audio')
+   if(item.art)retired.push(item.art+'.webp')
+  }else if(action==='up'||action==='down'){
+   const to=i+(action==='up'?-1:1)
+   if(!tracks[to])throw bad('无法继续移动')
+   ;[tracks[i],tracks[to]]=[tracks[to],tracks[i]]
+  }else throw bad('未知操作')
+  const next={rev:library.rev+1,tracks},created=[]
+  try{
+   for(const [name,buf] of pending){
+    const file=path.join(MUSIC_DIR,name)
+    await writeFile(file,buf,{flag:'wx',mode:0o600});created.push(file)
+   }
+   await writeFile(TRACK_FILE+'.tmp',JSON.stringify(next),{mode:0o600})
+   await rename(TRACK_FILE+'.tmp',TRACK_FILE)
+   library=next
+  }catch(e){for(const file of created)await unlink(file).catch(()=>{});throw e}
+  for(const name of retired)await unlink(path.join(MUSIC_DIR,name)).catch(()=>{})
+  return sendJson(res,200,library)
+ }finally{writingTrack=false}
+}
+
 async function handle(req, res) {
 	const url = new URL(req.url, "http://localhost");
 	const p = url.pathname.replace(/\/+$/, "") || "/";
@@ -431,7 +545,8 @@ async function handle(req, res) {
 	if (!p.startsWith(PREFIX)) return sendJson(res, 404, { error: "没有这个接口" });
 	const route = p.slice(PREFIX.length) || "/";
 
-	if (route === "/health") return sendJson(res, 200, { ok: true });
+	if(route==='/music'||route.startsWith('/music/'))return tracksRoute(req,res,route,me);
+ if (route === "/health") return sendJson(res, 200, { ok: true });
 
 	/* ---- 访客 / 访问量 ---- */
 

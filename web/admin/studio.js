@@ -9,7 +9,7 @@ const field=(k,label,v='',len=80,type='text',attr='required')=>`<label class="fi
 const tip=t=>`<small>${esc(t)}</small>`,empty=t=>`<div class="empty">${esc(t)}</div>`,tag=t=>`<span class="tag">${esc(t)}</span>`
 const src=(id,size='thumb')=>'/api/siwu/images/'+encodeURIComponent(id)+'?size='+size
 const photo=(id,c='thumb',size='thumb')=>id?`<img class="${c}" loading="lazy" src="${src(id,size)}" alt="">`:''
-const list={home:['首页内容','Home','/'],film:['滚动相册','Snapshots','/#film'],theme:['日夜壁纸','Wallpaper','/'],links:['站点书签','Bookmarks','/booknav/'],album:['相册素材','Library','/album/'],users:['注册用户','Members',''],account:['账号设置','Account','/account/']}
+const list={home:['首页内容','Home','/'],film:['滚动相册','Snapshots','/#film'],music:['首页音乐','Music','/'],theme:['日夜壁纸','Wallpaper','/'],links:['站点书签','Bookmarks','/booknav/'],album:['相册素材','Library','/album/'],users:['注册用户','Members',''],account:['账号设置','Account','/account/']}
 const tabgroup={home:'站点内容',album:'素材管理',users:'系统'}
 let user,images=[],saved={},draft={},cur='home',group=0,period='day',mode='day',busy=false,timer,formAction,query='',album='',scope='all',linkSearch=''
 const key=()=>cur==='film'?'home':cur
@@ -64,8 +64,8 @@ function refresh(stay=false){
  Q('#visit').href=path||'/';Q('#visit').textContent=({links:'查看书签',album:'查看相册',account:'个人中心'})[cur]||'查看首页';Q('#visit').textContent+=' ↗'
  A('nav a').forEach(a=>a.dataset.page===cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
  const k=key()
- Q('#actions').innerHTML=endpoints[k]?`<span id="state"></span>`+btn('discard','还原','secondary')+btn('save',ic('save')+({home:'保存首页',theme:'保存壁纸',links:'保存书签'})[k],'primary'):cur==='album'?btn('upload',ic('add')+'上传照片','primary'):cur==='users'?btn('reloadUsers','刷新列表','secondary'):''
- ;({home,film,theme,links,album:library,users,account})[cur]()
+ Q('#actions').innerHTML=endpoints[k]?`<span id="state"></span>`+btn('discard','还原','secondary')+btn('save',ic('save')+({home:'保存首页',theme:'保存壁纸',links:'保存书签'})[k],'primary'):cur==='music'?btn('tune',ic('add')+'添加音乐','primary'):cur==='album'?btn('upload',ic('add')+'上传照片','primary'):cur==='users'?btn('reloadUsers','刷新列表','secondary'):''
+ ;({home,film,music,theme,links,album:library,users,account})[cur]()
  bindSort();status();if(!stay)scrollTo(0,0)
 }
 function route(){
@@ -344,6 +344,85 @@ view.addEventListener('drop',e=>{
  dragged=null;refresh(true)
 })
 view.addEventListener('dragend',()=>{dragged=null;A('.moving,.overRow',view).forEach(el=>el.classList.remove('moving','overRow'))})
+
+
+paths.music='M9 17V5L21 3V15M9 9L21 7M9 17A3.5 3 0 1 1 2 17A3.5 3 0 1 1 9 17M21 15A3.5 3 0 1 1 14 15A3.5 3 0 1 1 21 15'
+let records=null,musicAttempt=0
+const trackUrl=(t,art=false)=>'/api/siwu/music/'+t.id+(art?'/cover?v='+t.art:'/audio')
+async function music(){
+ if(!records){
+  view.innerHTML=empty('正在读取歌单…')
+  const seq=++musicAttempt
+  try{const x=await api('music/library');if(seq!==musicAttempt||cur!=='music')return;records=x}
+  catch(e){if(cur==='music')view.innerHTML=empty(e.message)+btn('reloadMusic','重新加载','secondary');return}
+ }
+ const songs=records.tracks,n=songs.filter(t=>t.live).length
+ view.innerHTML=`<div class="box stack musicDesk"><div class="between"><h2>首页唱片机　${tag(n+" 首已上架")}</h2>`+btn('reloadMusic','刷新','secondary')+`</div>
+ <small>上架后按列表顺序播放。没有上架曲目时，首页隐藏唱片机。修改立即保存。</small>
+ <div>`+(songs.map((t,i)=>`<div class="listItem record"><div class="musicArt">${t.art?`<img alt="" src="${trackUrl(t,true)}">`:ic("music")}</div>
+ <div class="info"><strong>${esc(t.title)}</strong><small>${esc(t.artist)} ${t.live?"· 已上架":"· 仅自己可见"}</small></div>
+ <div class="ops">`+btn('listen:'+i,'试听','secondary')+btn('track:toggle:'+i,t.live?'下架':'上架',t.live?'secondary':'primary')+mini('tune:'+i,'edit','编辑曲目')+mini('track:up:'+i,'up','上移',i===0)+mini('track:down:'+i,'down','下移',i===songs.length-1)+mini('dropTrack:'+i,'del','删除曲目')+`</div></div>`).join('')||empty('还没有音乐，点击「添加音乐」上传第一首。'))+'</div></div>'
+}
+async function updateTracks(action,i,fields={}){
+ const data=new FormData()
+ data.set('action',action);data.set('rev',records.rev)
+ if(i!=null)data.set('id',records.tracks[i].id)
+ for(const [k,v] of Object.entries(fields))if(v!==undefined)data.set(k,v)
+ const res=await fetch('/api/siwu/music/library',{method:'POST',body:data,headers:{'X-Siwu-Music':'1'}})
+ const result=await res.json().catch(()=>({}))
+ if(!res.ok)throw Error(result.error||(res.status===413?'文件太大，请压缩后上传':'保存未完成，请重试'))
+ records=result
+ if(cur==='music')music()
+ notify('歌单已更新')
+}
+function releaseAudio(){
+ const audio=Q('#previewTrack')
+ if(!audio)return
+ audio.pause()
+ if(audio.src.startsWith('blob:'))URL.revokeObjectURL(audio.src)
+ audio.removeAttribute('src');audio.load()
+}
+dlg.addEventListener('close',releaseAudio)
+Object.assign(actions,{
+ reloadMusic(){records=null;music()},
+ listen(i){
+  const t=records.tracks[i]
+  pop(t.title,`<audio id="previewTrack" style="width:100%" controls preload="metadata" src="${trackUrl(t)}"></audio>`)
+  Q('#previewTrack').play().catch(()=>notify('当前浏览器无法播放该音频',true))
+ },
+ async track(action,i){
+  busy=true
+  try{await updateTracks(action,i)}finally{busy=false}
+ },
+ dropTrack(i){confirmAction('删除曲目','将删除《'+records.tracks[i].title+'》的音频和封面。暂时不播放可以选择下架。','确认删除',()=>updateTracks('remove',i))},
+ tune(i){
+  if(!records)return notify('请先加载歌单',true)
+  const t=records.tracks[i],upload=!t
+  const pick=upload?`<label class="field">音频 · 最大 40 MB<input type="file" id="trackFile" required accept=".mp3,.flac,.m4a,.wav,.ogg"></label><audio id="previewTrack" style="width:100%" hidden controls preload="metadata"></audio>`:''
+  const html=pick+field('title','曲名',t?.title,88)+field('artist','歌手 / 艺术家（选填）',t?.artist,80,'text','')+
+  `<label class="field">封面（选填，最大 5 MB）<input id="trackArt" type="file" accept="image/jpeg,image/png,image/webp"></label>`+
+  (t?.art?'<label class="musicTick"><input type="checkbox" id="clearArt">移除已有封面</label>':'')+
+  `<label class="musicTick"><input type="checkbox" id="trackLive" ${t?.live?"checked":""}>在首页公开播放</label><small>仅上架可公开播放的音乐。未勾选时只有管理员可以试听。</small>`
+  pop(upload?'添加音乐':'编辑曲目',html,upload?'上传并保存':'保存修改',async o=>{
+   const audio=Q('#trackFile')?.files[0],image=Q('#trackArt').files[0]
+   if(upload&&(!audio||audio.size>40*1024*1024))throw Error('请选择 40 MB 以内的音频')
+   if(upload&&Q('#previewTrack').error)throw Error('音频无法播放，请检查格式')
+   if(image?.size>5*1024*1024)throw Error('请选择 5 MB 以内的封面')
+   Q('#submit').textContent=upload?'上传中…':'保存中…'
+   try{await updateTracks(upload?'add':'edit',i,{title:o.title,artist:o.artist,audio,image,live:Q('#trackLive').checked?'1':'0',clear:Q('#clearArt')?.checked?'1':'0'})}
+   finally{Q('#submit').textContent=upload?'上传并保存':'保存修改'}
+  })
+  if(upload)Q('#trackFile').onchange=e=>{
+   const f=e.target.files[0],a=Q('#previewTrack')
+   releaseAudio();a.hidden=true
+   if(!f)return
+   if(f.size>40*1024*1024){Q('#formError').textContent='音频超过 40 MB';return}
+   Q('#formError').textContent=''
+   Q('#formBody input[name=title]').value=f.name.replace(/\.[^.]+$/,'').slice(0,88)
+   a.hidden=false;a.src=URL.createObjectURL(f)
+  }
+ }
+})
 
 
 function library(){

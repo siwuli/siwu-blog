@@ -369,7 +369,18 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 #desk #groups button:not(.active):hover{background:#fff3e8;color:#203954}
 @media(max-width:760px){#desk #shelf,#desk #shelf:has(a:nth-child(2):last-child){grid-template-columns:1fr}#desk #shelf a{padding:21px}#desk #groups{gap:7px}#desk #groups button{padding:9px 13px;font-size:13px}}
 .hero p,.bioType p,.letterText p,#copyMail,.filmHead h3{overflow-wrap:anywhere}.letterText h3{overflow-wrap:anywhere}.hero .eyebrow{white-space:normal}#copyMail{white-space:normal}
-</style><header>
+#sound[hidden],#mini[hidden],#recordBar[hidden],.vinylBadge[hidden],#stops button[hidden]{display:none!important}
+ #miniTitle{max-width:min(26vw,18em);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .songtext{min-width:0}#trackName,#performer{overflow-wrap:anywhere;text-wrap:balance}
+ #trackName{font-size:clamp(26px,2.55vw,54px)}
+ #recordBar{display:flex;align-items:center;gap:8px;margin:10px 0 14px}
+ #recordBar button{display:grid;place-items:center;flex:none;width:35px;height:35px;background:#ffffff17;border-radius:50%;color:inherit}
+ #recordBar button:hover{background:#ffb29b;color:#18334d}
+ #recordBar select{flex:1;min-width:0;max-width:100%;border:1px solid #fff3;background:#0f203a8c;color:#fff8eb;color-scheme:dark;font:inherit;font-size:14px;border-radius:12px;padding:8px 10px;text-overflow:ellipsis;cursor:pointer!important}
+ #recordPicker option{color:#fff;background:#162941}
+ #trackStatus{color:#ffdfcb;font-size:13px}
+ @media(max-width:650px){#miniTitle{display:none}}
+ </style><header>
 <a class="brand" href="./"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a>
 <nav><a href="./">首页</a><a href="/blog/">文章</a><a href="/album/">相册</a><a href="/booknav/">导航</a><a href="/about/">关于</a></nav>
 <div class="tools"><button id="search" aria-label="搜索文章" data-i="search"></button><button id="mode" aria-label="切换明暗" data-i="moon"></button><button id="menu" aria-label="导航菜单" data-i="menu"></button></div></header>
@@ -377,7 +388,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 <h1>十五<span class="spark">✦</span><svg class="sign" viewBox="0 0 180 90"><path d="M63 22C85 -9 16 14 12 31S78 49 54 65C28 82 -9 61 22 56M53 56L78 39Q57 73 85 53L99 38Q81 76 111 44Q102 72 129 38Q127 52 115 53M133 40Q114 76 150 40Q136 72 172 46M83 29l3 -4M30 83Q93 64 159 70"/></svg></h1>
 <p>哪里有人喜欢孤独，<br>不过是不喜欢失望。</p>
 <div class="social"><a class="primary" href="/blog/">进入文章 <i data-i="arrow"></i></a><a href="https://github.com/" aria-label="GitHub" data-i="git"></a><a href="mailto:hello@example.com" aria-label="邮件" data-i="mail"></a><a href="/rss.xml" aria-label="RSS" data-i="rss"></a></div></div>
-<div class="walltools"><button class="cta" id="focus" hidden aria-label="查看纯壁纸" title="查看纯壁纸"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button class="cta" id="random" hidden aria-label="随机换一张壁纸"><i data-i="shuffle"></i>随机壁纸</button></div><button id="mini" class="cta" aria-label="播放或暂停音乐"><img alt="">使一颗心免于哀伤<i><em></em><em></em><em></em><em></em><em></em></i></button><button id="down">SCROLL<svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7"/></svg></button></main><div class="wayline" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#ff7159" stroke="#fff6ea" stroke-width="1.4" d="M2 5 46 24 2 43 10 27 35 24 10 21Z"/><path fill="#28465e" stroke="none" d="M11 27 16 35 18 27 35 24Z"/></svg></div>
+<div class="walltools"><button class="cta" id="focus" hidden aria-label="查看纯壁纸" title="查看纯壁纸"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button class="cta" id="random" hidden aria-label="随机换一张壁纸"><i data-i="shuffle"></i>随机壁纸</button></div><button id="mini" hidden class="cta" aria-label="播放或暂停音乐"><img alt=""><span id="miniTitle"></span><i><em></em><em></em><em></em><em></em><em></em></i></button><button id="down">SCROLL<svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7"/></svg></button></main><div class="wayline" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#ff7159" stroke="#fff6ea" stroke-width="1.4" d="M2 5 46 24 2 43 10 27 35 24 10 21Z"/><path fill="#28465e" stroke="none" d="M11 27 16 35 18 27 35 24Z"/></svg></div>
 <nav id="stops" aria-label="首页章节"></nav>
 <section id="bio" class="journeySection">
  <div class="airType" aria-hidden="true">HELLO, SIWU</div>
@@ -386,7 +397,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
   <a class="photoCard" href="/about/" aria-label="关于十五"><img id="portraitPic" src="/favicon/siwu-plane.svg" alt="个人头像"><span><em>Siwu</em>　✳　十五</span></a>
   <div class="tape" aria-hidden="true"></div>
   <svg class="doodle" viewBox="0 0 122 85" aria-hidden="true"><path d="M10 28 Q40 2 71 14 T87 49 Q61 54 74 23 Q91 0 115 5M42 63q7 13 15 15M54 56l20 11M59 49l17 4"/></svg>
-  <a class="vinylBadge" href="#sound" aria-label="去听音乐"><img alt=""></a>
+  <a class="vinylBadge" hidden href="#sound" aria-label="去听音乐"><img alt=""></a>
  </div>
  <div class="bioType">
   <div class="eyebrow">01　/　ABOUT ME</div>
@@ -407,7 +418,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
   <div class="meter"><button id="earlier" aria-label="上一张">←</button><b>01</b><div><span></span></div><b>05</b><button id="later" aria-label="下一张">→</button></div>
  </div>
 </section>
-<section id="sound" class="journeySection">
+<section id="sound" hidden class="journeySection">
  <div id="room" aria-hidden="true"></div>
  <div class="jukebox">
   <div class="deck">
@@ -417,9 +428,13 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
   </div>
   <div class="songtext">
    <div class="eyebrow">04　/　ON AIR</div>
-   <h3>使一颗心<br>免于哀伤</h3>
-   <p>知更鸟　·　HOYO-MiX　/　哼唱版</p>
-   <audio id="song" preload="metadata"></audio>
+   <h3 id="trackName"></h3>
+   <p id="performer"></p>
+   <div id="recordBar" hidden>
+ <button type="button" id="trackBefore" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M5 5V19M19 5L8 12L19 19Z"/></svg></button>
+ <select id="recordPicker" aria-label="播放列表"></select>
+ <button type="button" id="trackAfter" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M19 5V19M5 5L16 12L5 19Z"/></svg></button>
+ </div><span role="status" id="trackStatus"></span><audio id="song" preload="metadata"></audio>
    <canvas id="soundWave" width="720" height="92" aria-hidden="true"></canvas>
    <input type="range" id="seek" aria-label="播放进度" value="0" max="1000">
    <div class="timestamps"><span id="clock">0:00</span><span id="total">–:––</span></div>
@@ -506,7 +521,7 @@ async function init(){
  const get=path=>fetch(api+path).then(r=>r.json())
  const data=await get('images?limit=12').catch(()=>({images:[]}))
  thumbs=data.images.map(i=>photo(i.id))
- if(!thumbs.length)thumbs=['/assets/music/cover/cover.webp']
+ if(!thumbs.length)thumbs=['/favicon/siwu-plane.svg']
  document.querySelectorAll('.stack img').forEach((img,i)=>img.src=thumbs[(4+i)%thumbs.length])
  render($('#posts'),posts.slice(0,4))
 }
@@ -534,8 +549,6 @@ $('#menu').onclick=()=>$('nav').classList.toggle('open')
 $('#search').onclick=()=>{$('dialog:not(#viewer)').showModal();$('#query').value='';$('#query').oninput()}
 $('#query').oninput=()=>render($('#results'),posts.filter(p=>p.join(' ').toLowerCase().includes($('#query').value.trim().toLowerCase())))
 const song=$('#song'),play=$('#play'),seek=$('#seek')
-$('#cover').src='/assets/music/cover/cover.webp'
-song.src='/assets/music/sample.mp3'
 play.onclick=()=>song.paused?song.play().catch(()=>$('#clock').textContent='无法播放'):song.pause()
 song.onplay=song.onpause=()=>{play.innerHTML=icon(song.paused?'play':'pause');$('.disc').style.animationPlayState=song.paused?'paused':'running'}
 song.ontimeupdate=()=>{let s=Math.floor(song.currentTime);$('#clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');seek.value=1000*song.currentTime/song.duration||0}
@@ -557,7 +570,7 @@ const smooth=!reduced&&window.Lenis?new Lenis({lerp:.093,autoRaf:true}):null
 const jump=y=>smooth?smooth.scrollTo(y,{duration:1.25}):window.scrollTo(0,y)
 $('#down').onclick=()=>jump($('#bio').offsetTop)
 
-$('#mini img').src=$('#cover').src
+
 $('#mini').onclick=()=>play.click()
 for(const ev of ['play','pause'])song.addEventListener(ev,()=>$('#mini').classList.toggle('playing',!song.paused))
 const lead=$('.hero>div'),jet=$('.jet'),curve=$('#route'),len=curve.getTotalLength()
@@ -778,7 +791,7 @@ sections.forEach((el,i)=>{
  const b=document.createElement('button');b.setAttribute('aria-label',labels[i]);b.title=labels[i];stage.append(b)
  b.onclick=()=>jump(el.offsetTop+(el===film?Math.max(0,film.offsetHeight-innerHeight)*.5:0))
 })
-$('.vinylBadge img').src=$('#cover').src
+
 $('.vinylBadge').onclick=e=>{e.preventDefault();jump(sound.offsetTop)}
 $('#copyMail').onclick=async()=>{
  try{await navigator.clipboard.writeText(publicEmail);$('#copyMail').textContent='邮箱已复制 ✓';setTimeout(()=>$('#copyMail').textContent=publicEmail+'　⧉',1800)}catch{prompt('复制邮箱地址',publicEmail)}
@@ -880,6 +893,7 @@ function layoutScroll(now){
  const segment=Math.max(0,sections.findIndex((v,i)=>i===sections.length-1||sections[i+1].offsetTop>scroll))
  const a=sections[segment],end=sections[segment+1],t=clamp((scroll-a.offsetTop)/Math.max(1,(end?.offsetTop||root.scrollHeight-h)-a.offsetTop))
  const way=[[.34,.30],[(w<=750 ? .83 : .455),.27],[.835,.14],[.72,.155],[.525,.25],[.69,.14],[.68,.26],[.93,.06]]
+ if(sound.hidden)way.splice(4,1)
  const from=way[segment],to=way[segment+1],move=segment===3?clamp((t-.65)/.35):t
  function path(u){
  const sweep=Math.sin(u*Math.PI),side=segment%2?1:-1
@@ -888,7 +902,7 @@ function layoutScroll(now){
  const [ax,ay]=path(move),[bx,by]=path(move+.004)
  plane.style.transform='translate3d('+ax+'px,'+ay+'px,0) rotate('+Math.atan2(by-ay,bx-ax)+'rad)'
  const fade=clamp(scroll/(h*.18))
- plane.style.opacity=fade*(1-clamp((segment===6?t:0)*1.7))*(w<751?.72:1)
+ plane.style.opacity=fade*(1-clamp((segment===sections.length-1?t:0)*1.7))*(w<751?.72:1)
  jet.style.opacity=1-fade
 }
 function tick(now){layoutScroll(now);requestAnimationFrame(tick)}
@@ -906,4 +920,50 @@ if(!reduced&&window.gsap&&window.ScrollTrigger){
  enterScene(desk,'top 94%','top 25%').from('#shelf',{y:80,opacity:0})
  enterScene(letter,'top 92%','top 12%').fromTo('.flap',{rotationX:0},{rotationX:175,duration:.5}).fromTo('.pocket',{scaleY:1},{scaleY:.34,duration:.6},.2).fromTo(mail,{yPercent:20,rotation:3,opacity:0},{yPercent:-20,rotation:0,opacity:1,duration:.8},.26).from('.stamp',{scale:1.8,opacity:0,duration:.2},.95)
 }
+// Only published records can populate the home player.
+;(()=>{
+ const picker=$('#recordPicker'),mini=$('#mini'),badge=$('.vinylBadge')
+ const stop=dotButtons[4]
+ stop.hidden=true
+ sections.splice(4,1)
+ dotButtons.splice(4,1)
+ const titles=[$('#desk .filmHead small'),$('.letterText small')]
+ const number=on=>titles.forEach((el,i)=>el.textContent=el.textContent.replace(/^\d+/,'0'+(i+(on?5:4))))
+ number(false)
+ const notice=$('#trackStatus')
+ song.addEventListener('error',()=>{if(song.getAttribute('src'))notice.textContent='无法播放这首歌，请换一首或稍后重试'})
+ song.addEventListener('playing',()=>notice.textContent='')
+ fetch('/api/siwu/music',{cache:'no-store'}).then(r=>r.json()).then(({tracks})=>{
+  if(!Array.isArray(tracks)||!tracks.length)return
+  const n=tracks.length
+  let current=0
+  function selectTrack(index,start=false){
+   current=(index+n)%n
+   const t=tracks[current],base='/api/siwu/music/'+t.id
+   song.pause();notice.textContent=''
+   seek.value=0;$('#clock').textContent='0:00';$('#total').textContent='–:––'
+   sound.style.setProperty('--angle','13deg')
+   $('#trackName').textContent=t.title;$('#performer').textContent=t.artist
+   $('#performer').hidden=!t.artist;$('#miniTitle').textContent=t.title
+   mini.setAttribute('aria-label','播放或暂停音乐 · '+t.title)
+   picker.value=String(current)
+   const art=t.art?base+'/cover?v='+t.art:'/favicon/siwu-plane.svg'
+   for(const img of [$('#cover'),$('#mini img'),$('.vinylBadge img')])img.src=art
+   song.src=base+'/audio'
+   if(start)play.click()
+  }
+  tracks.forEach((t,i)=>picker.add(new Option((i+1)+' / '+n+'　'+t.title+(t.artist?' · '+t.artist:''),i)))
+  $('#recordBar').hidden=n<2
+  picker.onchange=()=>selectTrack(Number(picker.value),true)
+  $('#trackBefore').onclick=()=>selectTrack(current-1,true)
+  $('#trackAfter').onclick=()=>selectTrack(current+1,true)
+  song.addEventListener('ended',()=>{if(!song.loop&&current+1<n)selectTrack(current+1,true)})
+  selectTrack(0)
+  sections.splice(4,0,sound);dotButtons.splice(4,0,stop)
+  sound.hidden=mini.hidden=badge.hidden=stop.hidden=false
+  number(true)
+  activeSection=-1;lastScroll=-1
+  window.ScrollTrigger?.refresh()
+ }).catch(()=>{})
+})()
 </script><script src="/navigation.js?v=portrait1"></script><script defer src="/wallpaper.js?v=1"></script><style>#posts .post strong{white-space:normal;text-wrap:pretty}#results .post img{object-fit:contain;background:white}#posts .post>div{min-width:0}</style></html>
