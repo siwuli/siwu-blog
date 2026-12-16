@@ -352,6 +352,52 @@ function normalizeLinks(input) {
 
 /* ---------- 路由 ---------- */
 
+const HOME_FILE = path.join(DATA_DIR, "homepage.json");
+const homeDefaults = {
+  eyebrow:"SIWU'S JOURNAL", quote:"哪里有人喜欢孤独，\n不过是不喜欢失望。",
+  bio:"想说话的时候写两句，拍了照片就贴上去。\n看见好用的网站，就收进书签里。",
+  journalTitle:"最近写的", albumTitle:"浮光掠影", linksTitle:"站点收藏",
+  contactTitle:"写给十五", contact:"想说的话，\n可以寄到这里。",
+  email:"hello@example.com", github:"https://github.com/", bilibili:"https://www.bilibili.com/",
+  portrait:"00000000-0000-4000-8000-000000000000"
+};
+const homeLimits={eyebrow:28,quote:54,bio:100,journalTitle:10,albumTitle:10,linksTitle:10,contactTitle:10,contact:48,email:100,github:220,bilibili:220};
+let homepage={rev:0};
+function publicHome(){
+  const ids=new Set(index.images.map(a=>a.id));
+  const model={...homeDefaults,...homepage};
+  if(!ids.has(model.portrait))model.portrait="";
+  const chosen=model.gallery??wall.items.map(item=>item.image);
+  model.gallery=[...new Set(chosen.filter(id=>ids.has(id)))].slice(0,5);
+  if(!model.gallery.length)model.gallery=index.images.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(a=>a.id);
+  return model;
+}
+function checkHome(body){
+  const output={rev:homepage.rev+1};
+  for(const [k,max] of Object.entries(homeLimits)){
+    const value=String(body[k]??"").trim().replace(/\r\n/g,"\n");
+    const lines=['quote','bio','contact'].includes(k)?3:1;
+    if(!value||value.length>max||value.split('\n').length>lines||/[\x00-\x09\x0b-\x1f\x7f]/.test(value))throw bad("检查首页文字的长度和换行");
+    output[k]=value;
+  }
+  if(!cleanEmail(output.email))throw bad("邮箱格式不正确");
+  for(const k of ["github","bilibili"]){
+    let url;
+    try{url=new URL(output[k])}catch{throw bad("请填写完整的个人主页链接")}
+    if(url.protocol!=="https:"||url.username||url.password)throw bad("主页链接应使用 HTTPS");
+    output[k]=url.href;
+  }
+  const known=new Set(index.images.map(a=>a.id));
+  if(body.portrait&&!known.has(body.portrait))throw bad("所选照片已失效");
+  output.portrait=body.portrait||"";
+  if(!Array.isArray(body.gallery)||body.gallery.length>5||new Set(body.gallery).size!==body.gallery.length||body.gallery.some(id=>!known.has(id)))throw bad("请重新选择相册中的照片");
+  output.gallery=body.gallery;
+  if(known.size&&!output.gallery.length)throw bad("滚动相册至少保留一张图片");
+  return output;
+}
+let homeWriting=false;
+
+
 async function handle(req, res) {
 	const url = new URL(req.url, "http://localhost");
 	const p = url.pathname.replace(/\/+$/, "") || "/";
@@ -578,7 +624,22 @@ async function handle(req, res) {
 
 	/* ---- 书签导航 ---- */
 
-	if (route === "/links" && method === "GET") {
+	 if(route==="/homepage" && method==="GET")return sendJson(res,200,publicHome());
+ if(route==="/homepage" && method==="PUT"){
+   if(!me || me.role!=="admin")return sendJson(res,401,{error:"请先登录管理员账号"});
+   const body=await readJsonBody(req,MAX_JSON);
+   if(homeWriting||body.rev!==homepage.rev)return sendJson(res,409,{error:"首页已在其他地方更新，请重新载入后再编辑"});
+   const next=checkHome(body);
+   homeWriting=true;
+   try{
+     await atomicWrite(HOME_FILE,JSON.stringify(next));
+     homepage=next;
+   }finally{homeWriting=false}
+   return sendJson(res,200,publicHome());
+ }
+
+
+ if (route === "/links" && method === "GET") {
 		return sendJson(res, 200, { rev: links.rev || 0, groups: links.groups || [] });
 	}
 
@@ -671,10 +732,11 @@ async function handle(req, res) {
 		const album = url.searchParams.get("album");
 		const limit = Math.min(Number(url.searchParams.get("limit")) || 120, 300);
 		const all = album ? index.images.filter((i) => i.album === album) : index.images;
-		const images = all
+		const offset=Math.max(0,parseInt(url.searchParams.get("offset"),10)||0);
+  const images = all
 			.slice()
 			.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
-			.slice(0, limit)
+			.slice(offset,offset+limit)
 			.map(({ id, name, album: a, width, height, createdAt }) => ({ id, name, album: a, width, height, createdAt }));
 		return sendJson(res, 200, { total: all.length, images });
 	}
@@ -762,8 +824,10 @@ async function handle(req, res) {
 
 		if (method === "DELETE") {
 			if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
-			await Promise.all([
-				unlink(path.join(ORIG_DIR, `${id}.${img.ext}`)).catch(() => {}),
+			const used=publicHome();
+   if(used.portrait===id||used.gallery.includes(id)||theme.day.includes(id)||theme.night.includes(id))return sendJson(res,409,{error:"请先在首页或壁纸设置里替换这张照片"});
+   await Promise.all([
+    unlink(path.join(ORIG_DIR, `${id}.${img.ext}`)).catch(() => {}),
 				...Object.keys(SIZES).map((s) => unlink(path.join(IMG_DIR, `${id}-${s}.webp`)).catch(() => {})),
 			]);
 			index.images = index.images.filter((i) => i.id !== id);
@@ -801,6 +865,7 @@ if (!Array.isArray(theme.day)) theme.day = [];
 if (!Array.isArray(theme.night)) theme.night = [];
 wall = await readJson(WALL_FILE, wall);
 if (!Array.isArray(wall.items)) wall.items = [];
+homepage = await readJson(HOME_FILE, {rev:0});
 await loadUsers();
 visits = await readJson(VISITS_FILE, visits);
 if (!Array.isArray(visits.uv)) visits.uv = [];

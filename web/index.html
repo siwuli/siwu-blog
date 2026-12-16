@@ -355,6 +355,20 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 }
 @media(pointer:coarse){.folio{display:none}}
 .hero .walltools{z-index:2}#stops{flex-direction:column!important}body #letter{position:relative}.envelope .address a{font-size:clamp(15px,1vw,20px)}#sound #seek{cursor:pointer}.deck button{filter:none!important}
+
+#desk #shelf:has(a:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#desk #shelf a{min-width:0;padding:clamp(22px,2vw,40px);transition:background .23s,color .23s,transform .32s}
+#desk #shelf small{font-size:clamp(12px,.8vw,17px);letter-spacing:.055em;padding-right:2.1em;overflow-wrap:anywhere}
+#desk #shelf span{font-size:clamp(14px,1vw,21px);line-height:1.65}
+#desk #shelf b{font-size:clamp(21px,1.72vw,39px);margin:.75em 0 .3em}
+#desk #shelf a:is(:hover,:focus-visible){background:var(--paper);color:#203954;transform:translateY(-6px)}
+#desk #shelf a:is(:hover,:focus-visible) small{color:#516981}
+#desk #groups{gap:9px;margin:clamp(24px,4vh,55px) 0}
+#desk #groups button{font-size:clamp(14px,1vw,21px);padding:.72em 1.36em;white-space:nowrap}
+#desk #groups button.active{background:#ed7059;color:#18283b;font-weight:700}
+#desk #groups button:not(.active):hover{background:#fff3e8;color:#203954}
+@media(max-width:760px){#desk #shelf,#desk #shelf:has(a:nth-child(2):last-child){grid-template-columns:1fr}#desk #shelf a{padding:21px}#desk #groups{gap:7px}#desk #groups button{padding:9px 13px;font-size:13px}}
+.hero p,.bioType p,.letterText p,#copyMail,.filmHead h3{overflow-wrap:anywhere}.letterText h3{overflow-wrap:anywhere}.hero .eyebrow{white-space:normal}#copyMail{white-space:normal}
 </style><header>
 <a class="brand" href="./"><svg viewBox="0 0 44 44"><path fill="#ff745d" stroke="none" d="M1 17 43 3 28 40 18 26 35 10 14 23Z"/><path fill="currentColor" d="M15 27 16 36 20 31Z"/></svg>SIWU</a>
 <nav><a href="./">首页</a><a href="/blog/">文章</a><a href="/album/">相册</a><a href="/booknav/">导航</a><a href="/about/">关于</a></nav>
@@ -418,7 +432,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
  </div>
 </section>
 <section id="desk">
- <div class="filmHead"><div><small>05　/　BOOKMARKS</small><h3>常去的地方 <i>Bookmarks</i></h3></div><a href="/booknav/">全部书签 ↗</a></div>
+ <div class="filmHead"><div><small>05　/　BOOKMARKS</small><h3>站点收藏 <i>Bookmarks</i></h3></div><a href="/booknav/">全部书签 ↗</a></div>
  <div id="groups"></div><div id="shelf"></div>
 </section>
 <section id="letter" class="journeySection">
@@ -667,10 +681,34 @@ function fillFilm(list){
 viewer.onclick=e=>{if(e.target.tagName!=='IMG')viewer.close()}
 viewer.onclose=()=>smooth?.start()
 viewer.oncancel=()=>smooth?.start()
-Promise.all([fetch(api+'wall').then(r=>r.json()).catch(()=>({items:[]})),fetch(api+'images?limit=300').then(r=>r.json())]).then(([wall,d])=>{
- const ids=new Set(d.images.map(a=>a.id)),curated=wall.items.map(a=>a.image).filter(id=>ids.has(id))
- fillFilm([...new Set(curated.length?curated:ids)].slice(0,5).map(id=>photo(id,'small')))
-}).catch(()=>film.hidden=true)
+let publicEmail='hello@example.com'
+function multiline(element,value){
+ const parts=value.split('\n')
+ element.replaceChildren()
+ parts.forEach((v,i)=>{if(i)element.append(document.createElement('br'));element.append(document.createTextNode(v))})
+}
+function applyHome(h){
+ $('.hero .eyebrow').textContent=h.eyebrow
+ multiline($('.hero p'),h.quote);multiline($('.bioType p'),h.bio)
+ if(h.portrait)$('#portraitPic').src=photo(h.portrait,'small')
+ for(const [id,title] of [['journal',h.journalTitle],['film',h.albumTitle],['desk',h.linksTitle]]){
+  const el=$('#'+id+' .filmHead h3')
+  if(el?.firstChild?.nodeType===3)el.firstChild.textContent=title+' '
+ }
+ $('.letterText h3').textContent=h.contactTitle
+ multiline($('.letterText p'),h.contact)
+ publicEmail=h.email
+ $('#copyMail').textContent=publicEmail+'　⧉'
+ $('#emailLink').href=$('.social a[href^="mailto:"]').href='mailto:'+publicEmail
+ $('.social a[data-i="git"]').href=$('.address a:first-of-type').href=h.github
+ $('.address a:last-of-type').href=h.bilibili
+ fillFilm(h.gallery.map(id=>photo(id,'small')))
+ window.ScrollTrigger?.refresh()
+}
+fetch(api+'homepage',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(applyHome).catch(()=>{
+ if(!photos.length)fetch(api+'images?limit=5').then(r=>r.json()).then(d=>fillFilm(d.images.map(a=>photo(a.id,'small')))).catch(()=>film.hidden=true)
+})
+
 function bookmarks(groups){
  const tabs=$('#groups'),shelf=$('#shelf')
  tabs.replaceChildren()
@@ -692,9 +730,7 @@ function bookmarks(groups){
  if(!i)tab.click()
  })
 }
-const fallback={"rev":4,"groups":[{"name":"开发","desc":"写代码时离不开的站点","items":[{"title":"GitHub","url":"https://github.com","desc":"全球最大的代码托管平台"},{"title":"MDN Web Docs","url":"https://developer.mozilla.org","desc":"最权威的 Web 技术文档"},{"title":"Astro","url":"https://astro.build","desc":"内容驱动型网站的 Web 框架"},{"title":"Svelte","url":"https://svelte.dev","desc":"把组件编译成高效原生 JS 的框架"},{"title":"Tailwind CSS","url":"https://tailwindcss.com","desc":"一个功能强大且灵活的 CSS 框架"}]},{"name":"项目","desc":"好用的开源项目","items":[{"title":"Firefly","url":"https://github.com/CuteLeaf/Firefly","desc":"清晰美观的 Astro 个人博客主题模板"}]},{"name":"设计","desc":"配色、图标与灵感来源","items":[{"title":"Iconify","url":"https://icon-sets.iconify.design","desc":"海量开源图标集合搜索"},{"title":"iconfont","url":"https://www.iconfont.cn","desc":"阿里巴巴矢量图标库"}]},{"name":"工具","desc":"顺手的在线小工具","items":[{"title":"TinyPNG","url":"https://tinypng.com","desc":"在线压缩 PNG / JPEG 图片"},{"title":"Squoosh","url":"https://squoosh.app","desc":"Google 出品的图片压缩与格式转换"},{"title":"Carbon","url":"https://carbon.now.sh","desc":"把代码片段生成漂亮的图片"}]},{"name":"资源","desc":"文档、教程与阅读","items":[{"title":"Firefly Docs","url":"https://docs-firefly.cuteleaf.cn","desc":"Firefly 主题模板文档"},{"title":"夏夜流萤","url":"https://blog.cuteleaf.cn","desc":"飞萤之火自无梦的长夜亮起"}]}]}
-bookmarks(fallback.groups)
-fetch(api+'links').then(r=>r.json()).then(data=>{if(data.groups?.length)bookmarks(data.groups)}).catch(()=>{})
+fetch(api+'links',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>bookmarks(data.groups)).catch(()=>bookmarks([{"name":"代码与文档","desc":"托管项目、查阅 Web 标准","items":[{"title":"GitHub","url":"https://github.com","desc":"浏览开源仓库，管理代码与协作开发"},{"title":"MDN Web Docs","url":"https://developer.mozilla.org","desc":"查阅 HTML、CSS 与 JavaScript 用法"}]},{"name":"前端框架","desc":"搭建网站、编写组件和样式","items":[{"title":"Astro","url":"https://astro.build","desc":"用 Markdown 和组件构建内容型网站"},{"title":"Svelte","url":"https://svelte.dev","desc":"编写交互组件，构建前端应用"},{"title":"Tailwind CSS","url":"https://tailwindcss.com","desc":"用工具类组合布局、颜色和间距"}]},{"name":"图标素材","desc":"搜索图标与矢量素材","items":[{"title":"Iconify","url":"https://icon-sets.iconify.design","desc":"跨图标集搜索，复制 SVG 或组件代码"},{"title":"iconfont","url":"https://www.iconfont.cn","desc":"查找矢量图标，管理项目图标库"}]},{"name":"图像工具","desc":"压缩、转换和生成图片","items":[{"title":"Squoosh","url":"https://squoosh.app","desc":"对比压缩效果，转换图片格式"},{"title":"TinyPNG","url":"https://tinypng.com","desc":"批量压缩图片，减小文件体积"},{"title":"Carbon","url":"https://carbon.now.sh","desc":"把代码片段排成便于分享的图片"}]},{"name":"博客主题","desc":"Firefly 源码和配置指南","items":[{"title":"Firefly","url":"https://github.com/CuteLeaf/Firefly","desc":"查看 Astro 博客主题的源码与版本更新"},{"title":"Firefly Docs","url":"https://docs-firefly.cuteleaf.cn","desc":"查阅 Firefly 的安装和配置指南"}]}]))
 $('#homeward').onclick=()=>jump(0)
 const trail=$('#comet'),brush=trail.getContext('2d'),pen=fine&&!reduced,root=document.documentElement
 if(fine){
@@ -773,7 +809,7 @@ sections.forEach((el,i)=>{
 $('.vinylBadge img').src=$('#cover').src
 $('.vinylBadge').onclick=e=>{e.preventDefault();jump(sound.offsetTop)}
 $('#copyMail').onclick=async()=>{
- try{await navigator.clipboard.writeText('hello@example.com');$('#copyMail').textContent='邮箱已复制 ✓';setTimeout(()=>$('#copyMail').textContent='hello@example.com　⧉',1800)}catch{prompt('复制邮箱地址','hello@example.com')}
+ try{await navigator.clipboard.writeText(publicEmail);$('#copyMail').textContent='邮箱已复制 ✓';setTimeout(()=>$('#copyMail').textContent=publicEmail+'　⧉',1800)}catch{prompt('复制邮箱地址',publicEmail)}
 }
 $('#emailLink').addEventListener('click',()=>{
  if(!reduced)plane.animate([{opacity:1,transform:'translate(32vw,55vh) rotate(-30deg)'},{opacity:0,transform:'translate(105vw,-5vh) rotate(-12deg)'}],{duration:850,easing:'ease-in'})
