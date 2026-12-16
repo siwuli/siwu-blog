@@ -173,3 +173,52 @@ body:has(#pocket:not([hidden])) #side{visibility:hidden}
 .prose .tableScroll th,.prose .tableScroll td{word-break:normal}
 .prose .source .line{margin:0;padding:0;border:0}
 .tocList a,.readTools button,.stamp a,.prose a{transition:background-color .22s,color .22s}
+
+.compass strong{display:flex;align-items:center;gap:9px;font-size:17px}
+.compass strong:before,.toc .meter{display:none}
+.compass svg,.treeRow button svg{width:18px;height:18px}
+.compass strong svg{width:21px;height:21px;stroke-width:2.2}
+.treeTools,.treeTools button,.treeRow,.treeRow button{display:flex;align-items:center}
+.treeTools{gap:3px}
+.treeTools button,.treeRow button{color:var(--muted);justify-content:center;width:32px;height:32px;border-radius:9px;flex:none}
+.treeTools button:hover,.treeRow button:hover,.treeRow:hover{background:var(--wash)}
+.treeTools button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.treeRow button svg{width:15px;height:15px;transition:transform .22s}
+.treeRow button[aria-expanded=false] svg{transform:rotate(-90deg)}
+.tocList{margin-top:14px;scrollbar-width:thin;overflow-anchor:none}
+.treeTrack{position:relative;isolation:isolate;padding-block:2px}
+.treePath{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.45;pointer-events:none;overflow:visible}
+.treePath .undone{stroke:var(--quiet);stroke-dasharray:2 5;opacity:.52}
+.treePath .done{stroke:var(--coral)}
+.treePath .tip{fill:var(--accent);stroke:none}
+.treeRow{border-radius:10px;transition:background-color .2s}
+.treeRow a,.treeRow a.sub{padding:7px 4px 7px calc(8px + var(--indent)*16px);gap:11px;min-width:0;flex:1;line-height:1.5;min-height:35px;overflow-wrap:anywhere}
+.treeRow a.major{min-height:38px}
+.treeRow a.bookName{font-weight:700;font-size:15px;min-height:39px}
+.treeRow a:is(:hover,[aria-current]){background:transparent}
+.treeRow a[aria-current]{color:var(--accent)}
+.treeRow a i{width:8px;height:8px;position:relative;background:var(--raised);border-radius:50%;border:1.25px solid color-mix(in srgb,var(--muted) 65%,var(--raised));margin:0 2px}
+.treeRow .major i{width:10px;height:10px;margin:0 1px}
+.treeRow .bookName i{width:12px;height:12px;margin:0}
+.treeRow a.past i,.treeRow a[aria-current] i{background:var(--coral);border-color:var(--coral)}
+.treeRow a[aria-current] i{box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 20%,transparent)}
+.treeRow a:hover{color:var(--accent)}
+.toc .readTools{border:1px solid var(--rule);margin:14px 0 0;padding:6px;gap:3px;border-radius:13px;overflow:hidden;isolation:isolate;position:relative;background:var(--wash)}
+.readTools:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--completion);background:color-mix(in srgb,var(--coral) 15%,transparent);z-index:-1}
+.toc .readTools button{background:transparent;font-size:13px;color:var(--ink)}
+.toc .readTools button:hover{background:var(--sheet);color:var(--accent)}
+.toc .readTools .focusRead{margin-left:2px;padding:5px 7px}
+.readTools .percent{margin:0 5px 0 auto;font-size:13px;white-space:nowrap;color:var(--ink)}
+.toc .size{font-size:12px}
+#pocket .compass{padding-right:39px}
+#pocket #shut{top:18px;right:19px}
+@media(min-width:1025px) and (max-width:1899px){
+#book:not(.readingOnly #book){grid-template-columns:minmax(0,1fr) 296px;max-width:1184px;width:min(93%,1184px)}
+}
+@media(max-width:640px){
+#pocket #shut{top:16px;right:13px}
+.treeRow a,.treeRow a.sub{min-height:39px;font-size:14px}
+.treeRow button{width:37px;height:37px}
+}
+@media(max-width:360px){.toc .size{display:none}.treeTools{gap:0}}
+@media(prefers-reduced-motion:reduce){.treeRow button svg{transition:none}}
