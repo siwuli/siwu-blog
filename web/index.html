@@ -326,7 +326,7 @@ body.dark #letter{background:linear-gradient(150deg,#1a243fd9,#414560c9)}
 }
 @media(max-width:750px){
  #bio{flex-direction:column;gap:60px;min-height:100svh;padding:13vh 8vw 10vh}
- .airType{font-size:24vw;top:4%}.portrait{width:min(54vw,290px);min-width:0}
+ .airType{font-size:24vw;top:4%}.portrait{width:min(54vw,290px);min-width:0}.vinylBadge{right:-15%;bottom:-7%}.photoCard span{padding-right:8%}
  .bioType{width:100%;max-width:450px}.bioType h2{font-size:clamp(38px,10vw,57px);margin-top:20px}.bioType h2 br{display:none}
  .bioType p{font-size:14px;margin:1.4em 0;letter-spacing:0}
  body #journal,body.dark #journal{min-height:80svh;padding:10vh 6vw}
@@ -879,7 +879,7 @@ function layoutScroll(now){
  }
  const segment=Math.max(0,sections.findIndex((v,i)=>i===sections.length-1||sections[i+1].offsetTop>scroll))
  const a=sections[segment],end=sections[segment+1],t=clamp((scroll-a.offsetTop)/Math.max(1,(end?.offsetTop||root.scrollHeight-h)-a.offsetTop))
- const way=[[.34,.30],[.455,.27],[.835,.14],[.72,.155],[.525,.25],[.69,.14],[.68,.26],[.93,.06]]
+ const way=[[.34,.30],[(w<=750 ? .83 : .455),.27],[.835,.14],[.72,.155],[.525,.25],[.69,.14],[.68,.26],[.93,.06]]
  const from=way[segment],to=way[segment+1],move=segment===3?clamp((t-.65)/.35):t
  function path(u){
  const sweep=Math.sin(u*Math.PI),side=segment%2?1:-1
