@@ -165,5 +165,3 @@ header #siteMap .mapCover{background:var(--routeBg);color:#fff;display:flex;alig
  #siteMap .mapCover .mapAddress{margin-top:.28em;padding-top:.45em;max-width:64%}
  #siteMap .mapCover span{max-width:62%}
 }
-
-html.haloOn body:has(.chips button:hover) #halo:after{opacity:0}
