@@ -396,7 +396,7 @@ function normalizeLinks(input) {
 		}
 		groups.push({ name, desc: clean(g?.desc, 120), items });
 	}
-	if (!groups.length) throw bad("至少要留一个分组");
+	if (input.length && !groups.length) throw bad("请填写分组名称");
 	return groups;
 }
 

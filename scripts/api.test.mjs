@@ -112,3 +112,12 @@ test("写入失败不会改变书签版本、首页或相册文件", async t => 
   assert.equal(results.filter(r => r.rev === 1).length, 1);
   assert.equal((await api("links")).rev, 1);
 });
+
+test("书签可以从空列表建立，再清空最后一个分组", async t => {
+  const { api } = await fixture(t);
+  const groups = [{ name: "示例", items: [{ title: "文档", url: "https://example.org" }] }];
+  const saved = await api("links", { method: "PUT", json: { rev: 0, groups } });
+  assert.equal(saved.groups[0].items.length, 1);
+  await api("links", { method: "PUT", json: { rev: saved.rev, groups: [] } });
+  assert.deepEqual(await api("links"), { rev: 2, groups: [] });
+});

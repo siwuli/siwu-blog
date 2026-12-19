@@ -228,10 +228,14 @@ const groups=()=>draft.links.groups
 function links(){
  const gs=groups();group=Math.max(0,Math.min(group,gs.length-1))
  const g=gs[group]
+ if(!g){
+  view.innerHTML=`<div class="box stack">${empty('还没有书签。先创建分组，再添加站点。')}${btn('editGroup:new','＋ 新建分组','primary')}</div>`
+  return
+ }
  view.innerHTML=`<div class="groupLayout">
  <div class="box groupMenu stick">${gs.map((g,i)=>btn('group:'+i,esc(g.name)+tip(g.items.length),i===group&&!linkSearch?'on':'')).join('')}${btn('editGroup:new','＋ 新建分组','danger')}</div>
  <div class="stack"><div class="toolbar"><input type="search" id="lookup" placeholder="在所有分组中搜索站点、域名或描述" value="${esc(linkSearch)}">${btn('editLink:'+group+':new',ic('add')+' 添加站点','primary')}</div>
- <div class="box stack"><div id="groupInfo" ${linkSearch?'hidden':''}><div class="between"><div><h2>${esc(g.name)}　${tag(g.items.length+' 个站点')}</h2></div><div class="ops">${arrows(group,gs.length,'moveGroup')}${btn('editGroup:'+group,'编辑分组','secondary')}${mini('removeGroup:'+group,'del','删除分组',gs.length===1)}</div></div></div>
+ <div class="box stack"><div id="groupInfo" ${linkSearch?'hidden':''}><div class="between"><div><h2>${esc(g.name)}　${tag(g.items.length+' 个站点')}</h2></div><div class="ops">${arrows(group,gs.length,'moveGroup')}${btn('editGroup:'+group,'编辑分组','secondary')}${mini('removeGroup:'+group,'del','删除分组')}</div></div></div>
  <div id="linkItems"></div></div>
  ${tip('首页和书签页共用这份列表。第一个分组默认在首页展开，保存后两处同时更新。')}</div></div>`
  Q('#lookup').oninput=e=>{linkSearch=e.target.value;paintLinks();bindSort()}
