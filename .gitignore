@@ -54,3 +54,4 @@ playlist.json
 *.local
 *.backup
 *.code-workspace
+.siwu-backup-*/

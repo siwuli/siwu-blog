@@ -11,8 +11,38 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
-from build import Soup, build, src
+from unittest.mock import patch
+
+from build import Soup, build, publish, src
 from dev import serve
+
+
+def check_publish():
+    with tempfile.TemporaryDirectory() as temp:
+        base = Path(temp)
+        current, new = base / "dist", base / "new"
+        for folder in (current, new):
+            folder.mkdir()
+            (folder / "page").write_text(folder.name, "utf8")
+        (current / ".siwu-generated").touch()
+        rename = Path.rename
+
+        def interrupted(path, target):
+            if path == new:
+                raise PermissionError("模拟目录占用")
+            return rename(path, target)
+
+        with patch.object(Path, "rename", interrupted):
+            try:
+                publish(new, current)
+            except PermissionError:
+                pass
+            else:
+                raise AssertionError("预期发布失败")
+        assert (current / "page").read_text("utf8") == "dist"
+        publish(new, current)
+        assert (current / "page").read_text("utf8") == "new"
+        assert list(base.iterdir()) == [current]
 
 
 def smoke():
@@ -91,4 +121,5 @@ def smoke():
 
 
 if __name__ == "__main__":
+    check_publish()
     smoke()

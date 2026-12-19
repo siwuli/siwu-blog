@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 from collections import Counter
 from datetime import datetime
 from email.utils import format_datetime
@@ -421,15 +422,35 @@ def feeds(posts, put, cats):
     )
 
 
-if __name__ == "__main__":
-    import tempfile
+def publish(output, target):
+    """同盘切换站点目录，失败时避免临时目录清理掉上版站点。"""
+    if target.is_symlink() or (target.exists() and not (target / ".siwu-generated").is_file()):
+        raise SystemExit("dist 中有其他内容，请先移走它")
+    (output / ".siwu-generated").touch()
+    if not target.exists():
+        output.rename(target)
+        return
 
+    backup = Path(tempfile.mkdtemp(dir=target.parent, prefix=".siwu-backup-"))
+    previous = backup / "previous"
+    try:
+        target.rename(previous)
+        try:
+            output.rename(target)
+        except BaseException:
+            try:
+                previous.rename(target)
+            except OSError as error:
+                raise RuntimeError(f"站点回滚失败，上一版保留在 {previous}") from error
+            raise
+        shutil.rmtree(previous)
+    finally:
+        if not previous.exists():
+            backup.rmdir()
+
+
+if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=root) as stage:
         output = Path(stage) / "dist"
         build(output)
-        if dest.exists():
-            if dest.is_symlink() or not (dest / ".siwu-generated").is_file():
-                raise SystemExit("dist 中有其他内容，请先移走它")
-            dest.rename(Path(stage) / "previous")
-        (output / ".siwu-generated").touch()
-        output.rename(dest)
+        publish(output, dest)
