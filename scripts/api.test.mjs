@@ -168,3 +168,26 @@ test("超限及格式错误的表单返回明确状态，后续请求仍正常",
   }
   assert.equal((await api("session")).nick, "tester");
 });
+
+test("上传新头像失败时原头像保持可读，换图成功才清理旧文件", async t => {
+  const { api, dir } = await fixture(t);
+  const upload = async (color, status) => api("avatar", {
+    method: "PUT", status, headers: { "Content-Type": "image/png" },
+    body: await sharp({ create: { width: 8, height: 8, channels: 3, background: color } }).png().toBuffer(),
+  });
+  const first = await upload("blue", 200);
+  const folder = path.join(dir, "avatar");
+  const files = await readdir(folder);
+  const orig = await readFile(path.join(folder, files[0]));
+  const block = path.join(dir, "users.json.tmp");
+  await mkdir(block);
+  await upload("red", 500);
+  assert.equal((await api("session")).avatar, first.avatar);
+  assert.deepEqual(await readdir(folder), files);
+  assert.deepEqual(await readFile(path.join(folder, files[0])), orig);
+  await rm(block, { recursive: true });
+  const next = await upload("red", 200);
+  assert.notEqual(next.avatar, first.avatar);
+  assert.equal((await readdir(folder)).length, 1);
+  assert.notDeepEqual(await readdir(folder), files);
+});

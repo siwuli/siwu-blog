@@ -566,6 +566,18 @@ async function tracksRoute(req,res,route,me){
  }finally{writingTrack=false}
 }
 
+function streamImage(file, res) {
+	const stream = createReadStream(file);
+	res.once("close", () => stream.destroy());
+	stream.on("error", () => res.destroy()).pipe(res);
+}
+
+function avatarPath(user) {
+	// 老版把时间戳用作缓存参数；新版的 UUID 对应单独的文件。
+	const version = /[?&]v=([a-f0-9-]{36})$/.exec(user.avatar)?.[1];
+	return path.join(AVATAR_DIR, version ? `${user.id}-${version}.webp` : `${user.id}.webp`);
+}
+
 async function removePhotos(id, ext) {
 	const files = [
 		path.join(ORIG_DIR, `${id}.${ext}`),
@@ -757,30 +769,42 @@ async function handle(req, res) {
 		} catch (e) {
 			return sendJson(res, e.status || 400, { error: e.status === 413 ? "头像别超过 4MB" : "读取失败" });
 		}
+		let bytes;
 		try {
-			// 一律裁成方图，省得前边靠 object-fit 各写各的
-			await sharp(buf, { limitInputPixels: 50e6 })
+			bytes = await sharp(buf, { limitInputPixels: 50e6 })
 				.rotate()
 				.resize(320, 320, { fit: "cover" })
 				.webp({ quality: 86 })
-				.toFile(path.join(AVATAR_DIR, `${me.id}.webp`));
+				.toBuffer();
 		} catch {
 			return sendJson(res, 415, { error: "解不出这张图" });
 		}
-		// ?v= 换图后浏览器不会拿旧缓存
-		const avatar = await updateUsers(me, (_, current) => {
-			current.avatar = `${PREFIX}/avatar/${me.id}?v=${Date.now().toString(36)}`;
-			return current.avatar;
-		});
+		const avatar = `${PREFIX}/avatar/${me.id}?v=${randomUUID()}`;
+		const file = avatarPath({ id: me.id, avatar });
+		let previous;
+		try {
+			await writeFile(file, bytes, { flag: "wx" });
+			previous = await updateUsers(me, (_, current) => {
+				const old = avatarPath(current);
+				current.avatar = avatar;
+				return old;
+			});
+		} catch (error) {
+			await unlink(file).catch(() => {});
+			throw error;
+		}
+		await unlink(previous).catch(() => {});
 		return sendJson(res, 200, { avatar });
 	}
 
 	const oneAvatar = route.match(/^\/avatar\/([0-9a-f-]{36})$/);
 	if (oneAvatar && method === "GET") {
-		const file = path.join(AVATAR_DIR, `${oneAvatar[1]}.webp`);
+		const owner = store.users.find(user => user.id === oneAvatar[1]);
+		if (!owner?.avatar) return sendJson(res, 404, { error: "没有这张图" });
+		const file = avatarPath(owner);
 		if (!(await exists(file))) return sendJson(res, 404, { error: "没有这张图" });
 		res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
-		createReadStream(file).pipe(res);
+		streamImage(file, res);
 		return;
 	}
 
@@ -804,7 +828,7 @@ async function handle(req, res) {
 			}
 			return users.splice(i, 1)[0];
 		});
-		await unlink(path.join(AVATAR_DIR, `${target.id}.webp`)).catch(() => {});
+		await unlink(avatarPath(target)).catch(() => {});
 		return sendJson(res, 200, { ok: true });
 	}
 
@@ -1005,7 +1029,7 @@ async function handle(req, res) {
 				"Cache-Control": "public, max-age=31536000, immutable",
 				"X-Content-Type-Options": "nosniff",
 			});
-			return createReadStream(file).pipe(res);
+			return streamImage(file, res);
 		}
 
 		if (method === "DELETE") {
