@@ -61,17 +61,42 @@ if($('#wall')){
  modal.ontouchstart=e=>startX=e.touches[0].clientX
  modal.ontouchend=e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>60)show(pos-Math.sign(dx))}
  $('#layout').onclick=()=>$('#layout').textContent=grid.classList.toggle('tiles')?'原比例':'整齐网格'
- get('images?limit=300').then(({images})=>{
- const labels=['全部',...new Set(images.map(p=>p.album))]
- filter(labels,i=>{
- current=images.filter(p=>!i||p.album===labels[i]);grid.replaceChildren()
- current.forEach((p,j)=>{
- const b=node('button',''),im=new Image();im.src=pic(p.id);im.alt=p.name;im.width=p.width;im.height=p.height
- b.append(im);b.onclick=()=>show(j);grid.append(b)
- })
- if(!current.length)grid.textContent='相册里暂时没有照片'
- reveal([...grid.children])
- })
+ const more=node('button','加载更多')
+ more.hidden=true
+ grid.after(more)
+ let selection=0
+ get('albums').then(({albums})=>{
+  filter(['全部',...albums.map(a=>a.name)],i=>{
+   const request=++selection,params=new URLSearchParams({limit:'60'})
+   if(i)params.set('album',albums[i-1].name)
+   current=[];grid.replaceChildren();more.hidden=true
+   async function loadPage(){
+    more.disabled=true
+    params.set('offset',current.length)
+    try{
+     const {images,total}=await get('images?'+params)
+     if(request!==selection)return
+     const items=[]
+     for(const p of images){
+      const j=current.push(p)-1
+      const b=node('button',''),im=new Image()
+      im.loading='lazy';im.src=pic(p.id);im.alt=p.name;im.width=p.width;im.height=p.height
+      b.append(im);b.onclick=()=>show(j);items.push(b)
+     }
+     grid.append(...items);reveal(items)
+     if(!current.length)grid.textContent='相册里暂时没有照片'
+     more.hidden=!images.length||current.length>=total
+     more.textContent='加载更多'
+    }catch{
+     if(request!==selection)return
+     more.hidden=false;more.textContent='加载失败，点击重试'
+    }finally{
+     if(request===selection)more.disabled=false
+    }
+   }
+   more.onclick=loadPage
+   loadPage()
+  })
  }).catch(()=>grid.textContent='相册加载失败，请刷新重试')
 }
 if($('#links')){

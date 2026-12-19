@@ -144,3 +144,18 @@ test("允许移出最后一张照片，保留引用保护，删除写盘失败�
   assert.equal((await api("images")).total, 0);
   for (const name of ["orig", "img"]) assert.deepEqual(await readdir(path.join(dir, name)), []);
 });
+
+test("超过 300 张照片仍可翻页并按相册查询，时间相同也不重不漏", async t => {
+  const images = Array.from({ length: 301 }, (_, i) => ({
+    id: String(i).padStart(3, "0"), album: i === 300 ? "旧相册" : "新相册", createdAt: "2026-01-01",
+  }));
+  const { api } = await fixture(t, { "index.json": JSON.stringify({ images }) });
+  assert.equal((await api("albums")).albums.length, 2);
+  const first = await api("images?limit=500");
+  const last = await api("images?limit=60&offset=300");
+  assert.equal(first.images.length, 300);
+  assert.equal(last.images.length, 1);
+  assert.equal(new Set([...first.images, ...last.images].map(i => i.id)).size, 301);
+  assert.equal((await api("images?album=旧相册")).images[0].id, "300");
+  assert.equal((await api("images?limit=-1")).images.length, 120);
+});

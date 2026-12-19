@@ -905,12 +905,13 @@ async function handle(req, res) {
 
 	if (route === "/images" && method === "GET") {
 		const album = url.searchParams.get("album");
-		const limit = Math.min(Number(url.searchParams.get("limit")) || 120, 300);
+		const requested = Number(url.searchParams.get("limit"));
+		const limit = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, 300) : 120;
 		const all = album ? index.images.filter((i) => i.album === album) : index.images;
 		const offset=Math.max(0,parseInt(url.searchParams.get("offset"),10)||0);
   const images = all
 			.slice()
-			.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+			.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
 			.slice(offset,offset+limit)
 			.map(({ id, name, album: a, width, height, createdAt }) => ({ id, name, album: a, width, height, createdAt }));
 		return sendJson(res, 200, { total: all.length, images });
