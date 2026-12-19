@@ -108,7 +108,36 @@ const saveIndex = () => atomicWrite(DB_FILE, JSON.stringify(index));
 const saveLinks = () => atomicWrite(LINKS_FILE, JSON.stringify(links));
 const saveTheme = () => atomicWrite(THEME_FILE, JSON.stringify(theme));
 const saveWall = () => atomicWrite(WALL_FILE, JSON.stringify(wall));
-const saveUsers = () => atomicWrite(USERS_FILE, JSON.stringify(store));
+const saveUsers = (next = store) => atomicWrite(USERS_FILE, JSON.stringify(next));
+
+// 让校验、写入和发布新快照顺序执行，失败的操作不会被下次写入带入磁盘。
+function serialQueue() {
+	let tail = Promise.resolve();
+	return (operation) => {
+		const pending = tail.then(operation);
+		tail = pending.catch(() => {});
+		return pending;
+	};
+}
+
+const queueUsers = serialQueue();
+function updateUsers(actor, change) {
+	return queueUsers(async () => {
+		const users = store.users.slice();
+		let current;
+		if (actor) {
+			const i = users.findIndex((u) => u.id === actor.id && u.epoch === actor.epoch);
+			if (i < 0) throw bad("请重新登录", 401);
+			current = users[i] = { ...users[i] };
+		}
+		const result = change(users, current);
+		const next = { ...store, users };
+		await saveUsers(next);
+		store = next;
+		return result;
+	});
+}
+
 // 访问量翻得比照片墙勤，攒两秒再写一次盘
 function flushVisits() {
 	if (visitTimer) return;
@@ -609,18 +638,15 @@ async function handle(req, res) {
   if (typeof body.password !== "string") return sendJson(res, 400, { error: "请输入密码" });
 		if (!name) return sendJson(res, 400, { error: "账号 3–24 位，只能字母数字、下划线、短横线" });
 		if (String(body.password || "").length < 8) return sendJson(res, 400, { error: "密码至少 8 位" });
-		if (store.users.some((u) => u.user.toLowerCase() === name.toLowerCase() || u.email === email)) {
-			return sendJson(res, 409, { error: "用户名或邮箱已被使用" });
-		}
-		const user = newUser(name, body.password, "user");
-  user.email = email;
-		store.users.push(user);
-  try {
-   await saveUsers();
-  } catch (error) {
-   store.users = store.users.filter(entry => entry.id !== user.id);
-   throw error;
-  }
+		const user = await updateUsers(null, (users) => {
+			if (users.some((u) => u.user.toLowerCase() === name.toLowerCase() || u.email === email)) {
+				throw bad("用户名或邮箱已被使用", 409);
+			}
+			const entry = newUser(name, body.password, "user");
+			entry.email = email;
+			users.push(entry);
+			return entry;
+		});
 		const token = issueToken(user);
 		return sendJson(
 			res,
@@ -656,29 +682,34 @@ async function handle(req, res) {
 	if (route === "/account" && method === "POST") {
 		if (!me) return sendJson(res, 401, { error: "没登录" });
 		const body = await readJsonBody(req, MAX_JSON);
-		if (!passwordOk(me, body.currentPassword)) return sendJson(res, 401, { error: "当前密码不对" });
-		const want = clean(body.username, 40);
-		if (want && want.toLowerCase() !== me.user.toLowerCase()) {
-			const name = cleanUser(want);
-			if (!name) return sendJson(res, 400, { error: "账号 3–24 位，只能字母数字、下划线、短横线" });
-			if (store.users.some((u) => u.id !== me.id && u.user.toLowerCase() === name.toLowerCase())) {
-				return sendJson(res, 409, { error: "这个账号名已经有人用了" });
+		const account = await updateUsers(me, (users, current) => {
+			if (typeof body.currentPassword !== "string" || !passwordOk(current, body.currentPassword)) {
+				throw bad("当前密码不对", 401);
 			}
-			me.user = name;
-		}
-		if (body.newPassword) {
-			if (String(body.newPassword).length < 8) return sendJson(res, 400, { error: "新密码至少 8 位" });
-			me.salt = randomBytes(16).toString("hex");
-			me.hash = hashPassword(body.newPassword, me.salt);
-			// epoch +1：这个账号在别处的登录态一起作废
-			me.epoch += 1;
-		}
-		await saveUsers();
-		const token = issueToken(me);
+			const want = clean(body.username, 40);
+			if (want && want.toLowerCase() !== current.user.toLowerCase()) {
+				const name = cleanUser(want);
+				if (!name) throw bad("账号 3–24 位，只能字母数字、下划线、短横线");
+				if (users.some((u) => u.id !== current.id && u.user.toLowerCase() === name.toLowerCase())) {
+					throw bad("这个账号名已经有人用了", 409);
+				}
+				current.user = name;
+			}
+			if (body.newPassword != null && body.newPassword !== "") {
+				if (typeof body.newPassword !== "string" || body.newPassword.length < 8) {
+					throw bad("新密码至少 8 位");
+				}
+				current.salt = randomBytes(16).toString("hex");
+				current.hash = hashPassword(body.newPassword, current.salt);
+				current.epoch += 1;
+			}
+			return current;
+		});
+		const token = issueToken(account);
 		return sendJson(
 			res,
 			200,
-			{ authed: true, username: me.user, role: me.role },
+			{ authed: true, username: account.user, role: account.role },
 			{ "Set-Cookie": sessionCookie(req, token.value, token.maxAge) },
 		);
 	}
@@ -689,9 +720,11 @@ async function handle(req, res) {
 		const body = await readJsonBody(req, MAX_JSON);
 		const nick = clean(body.nick, 24);
 		if (!nick) return sendJson(res, 400, { error: "昵称不能空" });
-		me.nick = nick;
-		await saveUsers();
-		return sendJson(res, 200, { nick: me.nick, avatar: me.avatar });
+		const profile = await updateUsers(me, (_, current) => {
+			current.nick = nick;
+			return { nick, avatar: current.avatar };
+		});
+		return sendJson(res, 200, profile);
 	}
 
 	if (route === "/avatar" && method === "PUT") {
@@ -715,9 +748,11 @@ async function handle(req, res) {
 			return sendJson(res, 415, { error: "解不出这张图" });
 		}
 		// ?v= 换图后浏览器不会拿旧缓存
-		me.avatar = `${PREFIX}/avatar/${me.id}?v=${Date.now().toString(36)}`;
-		await saveUsers();
-		return sendJson(res, 200, { avatar: me.avatar });
+		const avatar = await updateUsers(me, (_, current) => {
+			current.avatar = `${PREFIX}/avatar/${me.id}?v=${Date.now().toString(36)}`;
+			return current.avatar;
+		});
+		return sendJson(res, 200, { avatar });
 	}
 
 	const oneAvatar = route.match(/^\/avatar\/([0-9a-f-]{36})$/);
@@ -740,15 +775,16 @@ async function handle(req, res) {
 	const oneUser = route.match(/^\/users\/([0-9a-f-]{36})$/);
 	if (oneUser && method === "DELETE") {
 		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
-		const target = store.users.find((u) => u.id === oneUser[1]);
-		if (!target) return sendJson(res, 404, { error: "没有这个人" });
-		if (target.id === me.id) return sendJson(res, 400, { error: "不能删自己" });
-		if (target.role === "admin" && store.users.filter((u) => u.role === "admin").length < 2) {
-			return sendJson(res, 400, { error: "至少要留一个管理员" });
-		}
-		store.users = store.users.filter((u) => u.id !== target.id);
+		const target = await updateUsers(me, (users, current) => {
+			const i = users.findIndex((u) => u.id === oneUser[1]);
+			if (i < 0) throw bad("没有这个人", 404);
+			if (users[i].id === current.id) throw bad("不能删自己");
+			if (users[i].role === "admin" && users.filter((u) => u.role === "admin").length < 2) {
+				throw bad("至少要留一个管理员");
+			}
+			return users.splice(i, 1)[0];
+		});
 		await unlink(path.join(AVATAR_DIR, `${target.id}.webp`)).catch(() => {});
-		await saveUsers();
 		return sendJson(res, 200, { ok: true });
 	}
 

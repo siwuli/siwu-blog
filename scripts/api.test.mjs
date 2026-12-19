@@ -36,7 +36,7 @@ async function fixture(t, files = {}) {
       });
       if (res.headers.has("set-cookie")) cookie = res.headers.get("set-cookie").split(";")[0];
       const result = await res.json();
-      assert.equal(res.status, status, route + " " + JSON.stringify(result));
+      assert.ok([status].flat().includes(res.status), route + " " + res.status + " " + JSON.stringify(result));
       return result;
     }
     await api("login", { method: "POST", json: { username: "tester", password } });
@@ -53,4 +53,35 @@ test("损坏的账号或相册索引不能被空数据覆盖", async t => {
     assert.ok(errors.includes(file));
     assert.equal(await readFile(path.join(dir, file), "utf8"), text);
   }
+});
+
+test("改名与改密一起校验，保存失败时仍能使用原账号", async t => {
+  const { api, dir, password } = await fixture(t);
+  const change = { username: "new_user", currentPassword: password };
+  await api("account", { method: "POST", json: { ...change, newPassword: "short" }, status: 400 });
+  assert.equal((await api("session")).username, "tester");
+
+  const block = path.join(dir, "users.json.tmp");
+  await mkdir(block);
+  await api("account", { method: "POST", json: change, status: 500 });
+  await api("profile", { method: "POST", json: { nick: "未保存" }, status: 500 });
+  assert.equal((await api("session")).username, "tester");
+  assert.equal((await api("session")).nick, "tester");
+  await rm(block, { recursive: true });
+
+  await api("account", { method: "POST", json: { ...change, newPassword: randomUUID() } });
+  assert.equal((await api("session")).username, "new_user");
+  const saved = JSON.parse(await readFile(path.join(dir, "users.json"), "utf8"));
+  assert.equal(saved.users[0].user, "new_user");
+  assert.equal(saved.users[0].nick, "tester");
+});
+
+test("同时注册同名账号只能成功一次", async t => {
+  const { api, dir } = await fixture(t);
+  const json = { username: "member", email: "one@example.org", password: randomUUID() };
+  const results = await Promise.all([1, 2].map(() =>
+    api("register", { method: "POST", json, status: [201, 409] })));
+  assert.equal(results.filter(r => r.authed).length, 1);
+  const { users } = JSON.parse(await readFile(path.join(dir, "users.json"), "utf8"));
+  assert.equal(users.length, 2);
 });
