@@ -121,3 +121,26 @@ test("书签可以从空列表建立，再清空最后一个分组", async t => 
   await api("links", { method: "PUT", json: { rev: saved.rev, groups: [] } });
   assert.deepEqual(await api("links"), { rev: 2, groups: [] });
 });
+
+test("允许移出最后一张照片，保留引用保护，删除写盘失败时保留原图", async t => {
+  const { api, dir } = await fixture(t);
+  const jpg = await sharp({ create: { width: 8, height: 4, channels: 3, background: "red" } }).jpeg().toBuffer();
+  const { id } = await api("images", { method: "POST", body: jpg, headers: { "Content-Type": "image/jpeg" }, status: 201 });
+  const home = await api("homepage");
+  assert.deepEqual(home.gallery, [id]);
+  await api("images/" + id, { method: "DELETE", status: 409 });
+  await api("homepage", { method: "PUT", json: { ...home, gallery: [] } });
+  assert.deepEqual((await api("homepage")).gallery, []);
+  await api("theme", { method: "PUT", json: { day: [id], night: [] } });
+  await api("images/" + id, { method: "DELETE", status: 409 });
+  await api("theme", { method: "PUT", json: { day: [], night: [] } });
+  const block = path.join(dir, "index.json.tmp");
+  await mkdir(block);
+  await api("images/" + id, { method: "DELETE", status: 500 });
+  assert.deepEqual(await readFile(path.join(dir, "orig", id + ".jpg")), jpg);
+  assert.equal((await api("images")).total, 1);
+  await rm(block, { recursive: true });
+  await api("images/" + id, { method: "DELETE" });
+  assert.equal((await api("images")).total, 0);
+  for (const name of ["orig", "img"]) assert.deepEqual(await readdir(path.join(dir, name)), []);
+});

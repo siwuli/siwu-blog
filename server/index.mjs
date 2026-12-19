@@ -419,7 +419,7 @@ function publicHome(){
   if(!ids.has(model.portrait))model.portrait="";
   const chosen=model.gallery??wall.items.map(item=>item.image);
   model.gallery=[...new Set(chosen.filter(id=>ids.has(id)))].slice(0,5);
-  if(!model.gallery.length)model.gallery=index.images.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(a=>a.id);
+  if(homepage.gallery==null&&!model.gallery.length)model.gallery=index.images.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(a=>a.id);
   return model;
 }
 function checkHome(body){
@@ -442,7 +442,6 @@ function checkHome(body){
   output.portrait=body.portrait||"";
   if(!Array.isArray(body.gallery)||body.gallery.length>5||new Set(body.gallery).size!==body.gallery.length||body.gallery.some(id=>!known.has(id)))throw bad("请重新选择相册中的照片");
   output.gallery=body.gallery;
-  if(known.size&&!output.gallery.length)throw bad("滚动相册至少保留一张图片");
   return output;
 }
 

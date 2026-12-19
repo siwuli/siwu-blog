@@ -81,7 +81,6 @@ async function store(){
  }
  if(k==='theme'){
   if(value.day.some(i=>value.night.includes(i)))throw Error('同一张壁纸不能同时分配给日间和夜间')
-  if(!value.day.length&&!value.night.length)throw Error('至少保留一张日间或夜间壁纸')
   const latest=await api('theme');if(JSON.stringify(latest)!==JSON.stringify(saved.theme))throw Error('壁纸已在其他地方修改，请先还原并重新加载')
  }
  if(k==='links'&&value.groups.some(g=>!g.items.length))throw Error('空分组无法展示，请添加站点或移除空分组')
@@ -166,8 +165,8 @@ function film(){
  const ids=draft.home.gallery
  view.innerHTML=`<div class="split"><div class="box stack">
  <div class="between"><h2>首页照片　${tag(ids.length+' / 5')}</h2>${btn('choose:append',ic('add')+'添加照片','secondary',ids.length>=5?'disabled':'')}</div>
- ${tip('从左到右按编号展示。调整仅影响首页，不会删除相册原图。')}
- <div>${ids.map((id,i)=>`<div class="listItem"><i class="num">0${i+1}</i>${photo(id)}<div class="info"><strong>${esc(find(id)?.name)}</strong>${tip(find(id)?.album)}</div><div class="ops">${arrows(i,ids.length,'filmMove')}${btn('choose:'+i,'替换','secondary')}${mini('unfilm:'+i,'del','移出首页',ids.length===1)}</div></div>`).join('')||empty('从素材库中选择照片')}</div></div>
+ ${tip('从左到右按编号展示。移出全部照片并保存即可隐藏首页相册，不会删除原图。')}
+ <div>${ids.map((id,i)=>`<div class="listItem"><i class="num">0${i+1}</i>${photo(id)}<div class="info"><strong>${esc(find(id)?.name)}</strong>${tip(find(id)?.album)}</div><div class="ops">${arrows(i,ids.length,'filmMove')}${btn('choose:'+i,'替换','secondary')}${mini('unfilm:'+i,'del','移出首页')}</div></div>`).join('')||empty('从素材库中选择照片')}</div></div>
  <div class="box stack stick"><div class="between"><h2>展示顺序</h2><a href="#album">相册素材 ↗</a></div><div class="photoLine">${ids.map(id=>photo(id,'')).join('')}</div>${tip('首页内容和滚动相册一起保存。')}</div></div>`
 }
 function roles(id,h=draft.home,t=draft.theme){
