@@ -83,14 +83,25 @@ function atomicWrite(file, text) {
  return file === USERS_FILE ? pending : writeChain;
 }
 
-async function readJson(file, fallback) {
+async function readJson(file, fallback, valid = () => true) {
+	let text;
 	try {
-		const raw = JSON.parse(await readFile(file, "utf8"));
-		return raw && typeof raw === "object" ? raw : fallback;
-	} catch (e) {
-		if (e.code !== "ENOENT") console.warn("[siwu-api] %s 读不了，从空开始:", file, e.message);
-		return fallback;
+		text = await readFile(file, "utf8");
+	} catch (error) {
+		if (error.code === "ENOENT") return fallback;
+		throw error;
 	}
+	let value;
+	try {
+		value = JSON.parse(text);
+	} catch {
+		// 不打印原文，账号文件可能包含敏感内容。
+		throw new Error(`无法解析 ${file}，请从备份恢复`);
+	}
+	if (!value || typeof value !== "object" || Array.isArray(value) || !valid(value)) {
+		throw new Error(`${file} 格式不正确，请检查数据或从备份恢复`);
+	}
+	return value;
 }
 
 const saveIndex = () => atomicWrite(DB_FILE, JSON.stringify(index));
@@ -154,14 +165,18 @@ const withProfile = (u) => {
 };
 
 async function loadUsers() {
-	const raw = await readJson(USERS_FILE, null);
-	if (raw && Array.isArray(raw.users) && raw.secret) {
+	const raw = await readJson(USERS_FILE, null, (data) =>
+		typeof data.secret === "string" && data.secret.length > 0 &&
+		Array.isArray(data.users) && data.users.some((user) => user?.role === "admin") &&
+		data.users.every((user) => user?.id && user.user && user.salt && user.hash)
+	);
+	if (raw) {
 		store = raw;
 		store.users = store.users.map(withProfile);
 		return;
 	}
 	// 老版本只有一个 auth.json：把那个账号迁成管理员，别把口令丢了
-	const legacy = await readJson(LEGACY_AUTH, null);
+	const legacy = await readJson(LEGACY_AUTH, null, (data) => data.hash && data.salt && data.secret);
 	if (legacy?.hash && legacy?.salt && legacy?.secret) {
 		store = {
 			secret: legacy.secret,
@@ -402,7 +417,7 @@ let homeWriting=false;
 const MUSIC_DIR=path.join(DATA_DIR,'music'), TRACK_FILE=path.join(MUSIC_DIR,'playlist.json');
 await mkdir(MUSIC_DIR,{recursive:true});
 let library={rev:0,tracks:[]},writingTrack=false;
-try{library=JSON.parse(await readFile(TRACK_FILE,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+library=await readJson(TRACK_FILE,library,data=>Array.isArray(data.tracks));
 const publicPlaylist=()=>({tracks:library.tracks.filter(t=>t.live).map(({id,title,artist,art})=>({id,title,artist,art}))});
 function audioType(b){
  const head=b.toString('latin1',0,12)
@@ -971,30 +986,25 @@ async function handle(req, res) {
 await mkdir(ORIG_DIR, { recursive: true });
 await mkdir(AVATAR_DIR, { recursive: true });
 await mkdir(IMG_DIR, { recursive: true });
-index = await readJson(DB_FILE, index);
-if (!Array.isArray(index.images)) index.images = [];
-links = await readJson(LINKS_FILE, { rev: 0, groups: [] });
-if (!Array.isArray(links.groups)) links.groups = [];
-theme = await readJson(THEME_FILE, theme);
-if (!Array.isArray(theme.day)) theme.day = [];
-if (!Array.isArray(theme.night)) theme.night = [];
-wall = await readJson(WALL_FILE, wall);
-if (!Array.isArray(wall.items)) wall.items = [];
-homepage = await readJson(HOME_FILE, {rev:0});
+index = await readJson(DB_FILE, index, (data) => Array.isArray(data.images));
+links = await readJson(LINKS_FILE, links, (data) => Array.isArray(data.groups));
+theme = await readJson(THEME_FILE, theme, (data) => Array.isArray(data.day) && Array.isArray(data.night));
+wall = await readJson(WALL_FILE, wall, (data) => Array.isArray(data.items));
+homepage = await readJson(HOME_FILE, homepage, (data) => data.gallery == null || Array.isArray(data.gallery));
 await loadUsers();
-visits = await readJson(VISITS_FILE, visits);
-if (!Array.isArray(visits.uv)) visits.uv = [];
+visits = await readJson(VISITS_FILE, visits, (data) => Array.isArray(data.uv));
 visits.pv = Number(visits.pv) || 0;
 uvSet = new Set(visits.uv.slice(-VISIT_MAX));
 
-createServer((req, res) => {
+const server = createServer((req, res) => {
 	handle(req, res).catch((e) => {
 		console.error("[siwu-api]", req.method, req.url, e.message);
 		if (!res.headersSent) sendJson(res, e.status || 500, { error: e.status ? e.message : "服务端出错" });
 		else res.end();
 	});
-}).listen(PORT, "127.0.0.1", () => {
+});
+server.listen(PORT, "127.0.0.1", () => {
 	console.log(
-		`[siwu-api] http://127.0.0.1:${PORT}  数据目录 ${DATA_DIR}  用户 ${store.users.length} / 书签 ${links.groups.length} 组 / 图 ${index.images.length} 张`,
+		`[siwu-api] http://127.0.0.1:${server.address().port}  数据目录 ${DATA_DIR}  用户 ${store.users.length} / 书签 ${links.groups.length} 组 / 图 ${index.images.length} 张`,
 	);
 });

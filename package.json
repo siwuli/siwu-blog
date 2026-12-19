@@ -9,7 +9,7 @@
     "build": "python scripts/build.py",
     "dev": "python scripts/dev.py",
     "start": "node server/index.mjs",
-    "test": "python scripts/test.py"
+    "test": "python scripts/test.py && node --test scripts/api.test.mjs"
   },
   "dependencies": {
     "gsap": "3.13.0",
