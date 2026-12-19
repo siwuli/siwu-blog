@@ -159,3 +159,12 @@ test("超过 300 张照片仍可翻页并按相册查询，时间相同也不重
   assert.equal((await api("images?album=旧相册")).images[0].id, "300");
   assert.equal((await api("images?limit=-1")).images.length, 120);
 });
+
+test("超限及格式错误的表单返回明确状态，后续请求仍正常", async t => {
+  const { api } = await fixture(t);
+  await api("profile", { method: "POST", json: { nick: "x".repeat(9000) }, status: 413 });
+  for (const body of ["null", "[1]", "{", ""]) {
+    await api("profile", { method: "POST", body, status: 400 });
+  }
+  assert.equal((await api("session")).nick, "tester");
+});

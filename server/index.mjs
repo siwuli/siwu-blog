@@ -328,20 +328,25 @@ function readBody(req, cap) {
 		req.on("data", (c) => {
 			size += c.length;
 			if (size > cap) {
-				reject(Object.assign(new Error("太大"), { status: 413 }));
-				req.destroy();
+				// 保持连接可写，让客户端收到 413；后续数据只排空，不再缓存。
+				if (size - c.length <= cap) {
+					chunks.length = 0;
+					reject(bad("太大", 413));
+				}
 				return;
 			}
 			chunks.push(c);
 		});
-		req.on("end", () => resolve(Buffer.concat(chunks)));
+		req.on("end", () => { if (size <= cap) resolve(Buffer.concat(chunks)); });
 		req.on("error", reject);
 	});
 }
 
 async function readJsonBody(req, cap) {
 	try {
-		return JSON.parse((await readBody(req, cap)).toString("utf8") || "{}");
+		const body = JSON.parse((await readBody(req, cap)).toString("utf8"));
+		if (!body || typeof body !== "object" || Array.isArray(body)) throw bad("请求格式不对");
+		return body;
 	} catch (e) {
 		if (e.status) throw e;
 		throw bad("请求格式不对");
