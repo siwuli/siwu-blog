@@ -80,7 +80,7 @@ function atomicWrite(file, text) {
 			await rename(tmp, file);
 		});
  writeChain = pending.catch((e) => console.error("[siwu-api] 写 %s 失败:", file, e.message));
- return file === USERS_FILE ? pending : writeChain;
+ return pending;
 }
 
 async function readJson(file, fallback, valid = () => true) {
@@ -104,10 +104,16 @@ async function readJson(file, fallback, valid = () => true) {
 	return value;
 }
 
-const saveIndex = () => atomicWrite(DB_FILE, JSON.stringify(index));
-const saveLinks = () => atomicWrite(LINKS_FILE, JSON.stringify(links));
-const saveTheme = () => atomicWrite(THEME_FILE, JSON.stringify(theme));
-const saveWall = () => atomicWrite(WALL_FILE, JSON.stringify(wall));
+// 书签、首页和相册的修改在读取当前版本后排他执行，读取请求只看已提交的内容。
+const queueContent = serialQueue();
+function updateContent(file, prepare, publish) {
+	return queueContent(async () => {
+		const next = prepare();
+		await atomicWrite(file, JSON.stringify(next));
+		publish(next);
+		return next;
+	});
+}
 const saveUsers = (next = store) => atomicWrite(USERS_FILE, JSON.stringify(next));
 
 // 让校验、写入和发布新快照顺序执行，失败的操作不会被下次写入带入磁盘。
@@ -143,7 +149,7 @@ function flushVisits() {
 	if (visitTimer) return;
 	visitTimer = setTimeout(() => {
 		visitTimer = 0;
-		void atomicWrite(VISITS_FILE, JSON.stringify(visits));
+		void atomicWrite(VISITS_FILE, JSON.stringify(visits)).catch(() => {});
 	}, 2000);
 	visitTimer.unref?.();
 }
@@ -439,7 +445,7 @@ function checkHome(body){
   if(known.size&&!output.gallery.length)throw bad("滚动相册至少保留一张图片");
   return output;
 }
-let homeWriting=false;
+
 
 
 // Music library, independent of the public photo album.
@@ -554,6 +560,16 @@ async function tracksRoute(req,res,route,me){
   for(const name of retired)await unlink(path.join(MUSIC_DIR,name)).catch(()=>{})
   return sendJson(res,200,library)
  }finally{writingTrack=false}
+}
+
+async function removePhotos(id, ext) {
+	const files = [
+		path.join(ORIG_DIR, `${id}.${ext}`),
+		...Object.keys(SIZES).map(size => path.join(IMG_DIR, `${id}-${size}.webp`)),
+	];
+	await Promise.all(files.map(file => unlink(file).catch(error => {
+		if (error.code !== "ENOENT") console.warn("[siwu-api] 无法清理图片", error.message);
+	})));
 }
 
 async function handle(req, res) {
@@ -794,13 +810,10 @@ async function handle(req, res) {
  if(route==="/homepage" && method==="PUT"){
    if(!me || me.role!=="admin")return sendJson(res,401,{error:"请先登录管理员账号"});
    const body=await readJsonBody(req,MAX_JSON);
-   if(homeWriting||body.rev!==homepage.rev)return sendJson(res,409,{error:"首页已在其他地方更新，请重新载入后再编辑"});
-   const next=checkHome(body);
-   homeWriting=true;
-   try{
-     await atomicWrite(HOME_FILE,JSON.stringify(next));
-     homepage=next;
-   }finally{homeWriting=false}
+   await updateContent(HOME_FILE, () => {
+     if (body.rev !== homepage.rev) throw bad("首页已在其他地方更新，请重新载入后再编辑", 409);
+     return checkHome(body);
+   }, next => { homepage = next; });
    return sendJson(res,200,publicHome());
  }
 
@@ -812,12 +825,11 @@ async function handle(req, res) {
 	if (route === "/links" && method === "PUT") {
 		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
 		const body = await readJsonBody(req, MAX_LINKS);
-		if (Number(body.rev || 0) !== (links.rev || 0)) {
-			return sendJson(res, 409, { error: "别处已经改过了，刷新页面再改", rev: links.rev });
-		}
-		links = { rev: (links.rev || 0) + 1, groups: normalizeLinks(body.groups), updatedAt: new Date().toISOString() };
-		await saveLinks();
-		return sendJson(res, 200, { rev: links.rev, groups: links.groups });
+		const saved = await updateContent(LINKS_FILE, () => {
+			if (Number(body.rev || 0) !== (links.rev || 0)) throw bad("别处已经改过了，刷新页面再改", 409);
+			return { rev: (links.rev || 0) + 1, groups: normalizeLinks(body.groups), updatedAt: new Date().toISOString() };
+		}, next => { links = next; });
+		return sendJson(res, 200, { rev: saved.rev, groups: saved.groups });
 	}
 
 	/* ---- 主页日夜背景 ---- */
@@ -843,9 +855,8 @@ async function handle(req, res) {
 	if (route === "/theme" && method === "PUT") {
 		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
 		const body = await readJsonBody(req, MAX_JSON);
-		theme = normalizeTheme(body);
-		await saveTheme();
-		return sendJson(res, 200, theme);
+		const saved = await updateContent(THEME_FILE, () => normalizeTheme(body), next => { theme = next; });
+		return sendJson(res, 200, saved);
 	}
 
 
@@ -880,9 +891,8 @@ async function handle(req, res) {
 	if (route === "/wall" && method === "PUT") {
 		if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
 		const body = await readJsonBody(req, MAX_JSON);
-		wall = normalizeWall(body);
-		await saveWall();
-		return sendJson(res, 200, wall);
+		const saved = await updateContent(WALL_FILE, () => normalizeWall(body), next => { wall = next; });
+		return sendJson(res, 200, saved);
 	}
 
 	/* ---- 相册 ---- */
@@ -930,28 +940,33 @@ async function handle(req, res) {
 		if (!ext || !meta.width || !meta.height) return sendJson(res, 415, { error: "不支持这种图" });
 
 		const id = randomUUID();
-		await writeFile(path.join(ORIG_DIR, `${id}.${ext}`), buf);
-		const base = sharp(buf, { limitInputPixels: 50e6 }).rotate();
-		for (const [size, width] of Object.entries(SIZES)) {
-			await base
-				.clone()
-				.resize({ width: Math.min(width, meta.width), withoutEnlargement: true })
-				.webp({ quality: 82 })
-				.toFile(path.join(IMG_DIR, `${id}-${size}.webp`));
-		}
+		let record;
+		try {
+			await writeFile(path.join(ORIG_DIR, `${id}.${ext}`), buf);
+			const base = sharp(buf, { limitInputPixels: 50e6 }).rotate();
+			for (const [size, width] of Object.entries(SIZES)) {
+				await base
+					.clone()
+					.resize({ width: Math.min(width, meta.width), withoutEnlargement: true })
+					.webp({ quality: 82 })
+					.toFile(path.join(IMG_DIR, `${id}-${size}.webp`));
+			}
 
-		const record = {
-			id,
-			name: clean(url.searchParams.get("name"), 80) || "未命名",
-			album: cleanAlbum(url.searchParams.get("album")),
-			width: meta.width,
-			height: meta.height,
-			bytes: buf.length,
-			ext,
-			createdAt: new Date().toISOString(),
-		};
-		index.images.push(record);
-		await saveIndex();
+			record = {
+				id,
+				name: clean(url.searchParams.get("name"), 80) || "未命名",
+				album: cleanAlbum(url.searchParams.get("album")),
+				width: meta.width,
+				height: meta.height,
+				bytes: buf.length,
+				ext,
+				createdAt: new Date().toISOString(),
+			};
+			await updateContent(DB_FILE, () => ({ ...index, images: [...index.images, record] }), next => { index = next; });
+		} catch (error) {
+			await removePhotos(id, ext);
+			throw error;
+		}
 		return sendJson(res, 201, record);
 	}
 
@@ -990,27 +1005,20 @@ async function handle(req, res) {
 
 		if (method === "DELETE") {
 			if (!me || me.role !== "admin") return sendJson(res, 401, { error: "没登录" });
-			const used=publicHome();
-   if(used.portrait===id||used.gallery.includes(id)||theme.day.includes(id)||theme.night.includes(id))return sendJson(res,409,{error:"请先在首页或壁纸设置里替换这张照片"});
-   await Promise.all([
-    unlink(path.join(ORIG_DIR, `${id}.${img.ext}`)).catch(() => {}),
-				...Object.keys(SIZES).map((s) => unlink(path.join(IMG_DIR, `${id}-${s}.webp`)).catch(() => {})),
-			]);
-			index.images = index.images.filter((i) => i.id !== id);
-			await saveIndex();
-			// 从日夜背景两批里一起摘掉，免得前台抽到一张已经没了的图
-			const had = theme.day.includes(id) || theme.night.includes(id);
-			if (had) {
-				theme = {
-					day: theme.day.filter((x) => x !== id),
-					night: theme.night.filter((x) => x !== id),
-				};
-				await saveTheme();
-			}
-			// 照片墙上还挂着的话也一起摘掉
-			if (wall.items.some((item) => item.image === id)) {
-				wall.items = wall.items.filter((item) => item.image !== id);
-				await saveWall();
+			await updateContent(DB_FILE, () => {
+				if (!index.images.includes(img)) throw bad("没有这张图", 404);
+				const used = publicHome();
+				if (used.portrait === id || used.gallery.includes(id) || theme.day.includes(id) || theme.night.includes(id)) {
+					throw bad("请先在首页或壁纸设置里替换这张照片", 409);
+				}
+				return { ...index, images: index.images.filter(i => i.id !== id) };
+			}, next => { index = next; });
+			// 索引提交后才清理文件。照片墙读取时已忽略失效 ID，清理失败不影响删除结果。
+			await removePhotos(id, img.ext);
+			if (wall.items.some(item => item.image === id)) {
+				await updateContent(WALL_FILE, () => ({
+					...wall, items: wall.items.filter(item => item.image !== id),
+				}), next => { wall = next; }).catch(() => {});
 			}
 			return sendJson(res, 200, { ok: true });
 		}

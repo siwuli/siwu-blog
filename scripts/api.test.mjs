@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import sharp from "sharp";
+import { readdir, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -84,4 +85,30 @@ test("同时注册同名账号只能成功一次", async t => {
   assert.equal(results.filter(r => r.authed).length, 1);
   const { users } = JSON.parse(await readFile(path.join(dir, "users.json"), "utf8"));
   assert.equal(users.length, 2);
+});
+
+test("写入失败不会改变书签版本、首页或相册文件", async t => {
+  const { api, dir } = await fixture(t);
+  const groups = [{ name: "文档", items: [{ title: "文档", url: "https://example.org" }] }];
+  const jpg = await sharp({ create: { width: 8, height: 4, channels: 3, background: "red" } }).jpeg().toBuffer();
+  const home = await api("homepage");
+  for (const [file, route, request] of [
+    ["bookmarks", "links", { method: "PUT", json: { rev: 0, groups } }],
+    ["homepage", "homepage", { method: "PUT", json: { ...home, quote: "未保存" } }],
+    ["index", "images", { method: "POST", body: jpg, headers: { "Content-Type": "image/jpeg" } }],
+  ]) {
+    const block = path.join(dir, file + ".json.tmp");
+    await mkdir(block);
+    await api(route, { ...request, status: 500 });
+    await rm(block, { recursive: true });
+  }
+  assert.deepEqual(await api("links"), { rev: 0, groups: [] });
+  assert.deepEqual(await api("homepage"), home);
+  assert.equal((await api("images")).total, 0);
+  for (const name of ["orig", "img"]) assert.deepEqual(await readdir(path.join(dir, name)), []);
+
+  const results = await Promise.all([1, 2].map(() =>
+    api("links", { method: "PUT", json: { rev: 0, groups }, status: [200, 409] })));
+  assert.equal(results.filter(r => r.rev === 1).length, 1);
+  assert.equal((await api("links")).rev, 1);
 });
